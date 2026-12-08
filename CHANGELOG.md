@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Add localized short plugin detail pages (`docs/DETAIL*.md`) with replay screenshots,
+  separate product design from implementation docs, and align `package.json` `files` and client `inject` declarations.
+
 ## 0.1.0
 
 - Add a per-Workspace Agent preset default stored in `<workspace>/.dsh/agent-preset.json`.
