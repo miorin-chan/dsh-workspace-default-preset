@@ -23,6 +23,7 @@ const PRESETS = [
   { id: 'standard', isDefault: true },
   { id: 'human-tone', name: 'Human tone', isDefault: false },
   { id: 'cordis' },
+  { id: 'chat' },
 ]
 
 /** Copy `ui-agent-preset` publishes for shipped presets, keyed as its namespace. */
@@ -32,6 +33,7 @@ const DISPLAY_DICTIONARY = {
     presetPtcName: 'PTC mode',
     presetMinimalName: 'Minimal mode',
     presetCordisName: 'Creator mode',
+    presetChatName: 'Chat mode',
   },
 }
 
@@ -228,6 +230,7 @@ test('workspace menu lists presets and writes the chosen default', async () => {
   assert.equal(parent.children.length, PRESETS.length + 1)
   assert.equal(parent.children[0].label, 'Use global default (Standard mode)')
   assert.equal(parent.children.find(child => child.id === 'preset:cordis').label, 'Creator mode')
+  assert.equal(parent.children.find(child => child.id === 'preset:chat').label, 'Chat mode')
   assert.equal(parent.children[0].disabled, true, 'the global action is disabled while no workspace default is set')
   for (const child of parent.children) {
     assert.deepEqual(child.icon, { key: 'dsh-workspace-default-preset.preset' })

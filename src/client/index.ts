@@ -436,6 +436,7 @@ export function apply(ctx: Context): void {
     ptc: 'presetPtcName',
     minimal: 'presetMinimalName',
     cordis: 'presetCordisName',
+    chat: 'presetChatName',
   }
   const displayName = (preset: PresetRow | undefined): string | undefined => {
     if (preset === undefined) return undefined
