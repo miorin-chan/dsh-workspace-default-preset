@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 — 2026-12-15
+
+- Support the DSH 0.3.0 release line.
+
 ## 0.1.0
 
 - Add a per-Workspace Agent preset default stored in `<workspace>/.dsh/agent-preset.json`.

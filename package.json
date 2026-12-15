@@ -1,6 +1,6 @@
 {
   "name": "@miorin/dsh-workspace-default-preset",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "license": "MIT",
   "description": "Keep a default agent preset for each workspace.",
   "type": "module",
