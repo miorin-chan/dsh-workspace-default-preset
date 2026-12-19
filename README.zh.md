@@ -15,9 +15,14 @@
 
 ## 实拍截图
 
-| | 浅色 | 深色 |
-| --- | --- | --- |
-| 默认入口 | ![工作区菜单中的「默认」入口（浅色）](docs/assets/screenshots/entry-light.png) | ![工作区菜单中的「默认」入口（深色）](docs/assets/screenshots/entry-dark.png) |
-| 默认预设列表 | ![工作区默认预设列表勾选「发布审阅」（浅色）](docs/assets/screenshots/main-light.png) | ![工作区默认预设列表勾选「发布审阅」（深色）](docs/assets/screenshots/main-dark.png) |
+**默认入口**
+
+<picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/entry-dark.png">
+<img width="138" alt="工作区菜单中的「默认」入口" src="docs/assets/screenshots/entry-light.png"> </picture>
+
+**默认预设列表**
+
+<picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png"> <img
+width="177" alt="工作区默认预设列表勾选「发布审阅」" src="docs/assets/screenshots/main-light.png"> </picture>
 
 [项目文档](docs/README.md)

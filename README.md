@@ -19,9 +19,15 @@ and pick a preset or **Use global default**.
 
 The screenshots show the Chinese interface.
 
-| | Light | Dark |
-| --- | --- | --- |
-| Default menu entry | ![Default entry in the Workspace menu (light theme)](docs/assets/screenshots/entry-light.png) | ![Default entry in the Workspace menu (dark theme)](docs/assets/screenshots/entry-dark.png) |
-| Preset picker | ![Workspace default preset picker with Release Review checked (light theme)](docs/assets/screenshots/main-light.png) | ![Workspace default preset picker with Release Review checked (dark theme)](docs/assets/screenshots/main-dark.png) |
+**Default menu entry**
+
+<picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/entry-dark.png">
+<img width="138" alt="Default entry in the Workspace menu" src="docs/assets/screenshots/entry-light.png"> </picture>
+
+**Preset picker**
+
+<picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png"> <img width="177"
+alt="Workspace default preset picker with Release Review checked" src="docs/assets/screenshots/main-light.png">
+</picture>
 
 [Project documentation](docs/README.md)
