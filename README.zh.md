@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-为每个工作区设置默认 Agent preset：在侧栏右键工作区，打开 **默认**，选择 preset 或 **使用全局默认**。
+为每个工作区设置默认智能体预设：在侧栏右键工作区，打开 **默认**，选择 preset 或 **使用全局默认**。
 
 - 配置保存在 `<工作区>/.dsh/agent-preset.json`，
   生效优先级为「会话显式 preset > 工作区默认 > 全局默认」（仅作用于 Web Client 新建会话，

@@ -110,7 +110,7 @@ const LABELS: Record<BuiltInLocaleId, Record<LabelKey, string>> & Record<LocaleI
     menuTitle: '默认 · {current}',
     menuGlobal: '使用全局默认（{preset}）',
     menuGlobalPlain: '全局默认',
-    menuUnavailable: '当前没有可用的 Agent 预设',
+    menuUnavailable: '当前没有可用的智能体预设',
     noticeSaved: '该工作区的新会话将使用「{preset}」',
     noticeGlobal: '已清除工作区默认；新会话使用全局默认',
     noticeFailed: '无法保存工作区默认值',

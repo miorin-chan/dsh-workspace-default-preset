@@ -4,7 +4,7 @@
 
 ## 注入点与同步边界
 
-DSH 的 Agent preset 全局解析在 `agent-preset-registry` 使用 `selectedDefault ?? default`，
+DSH 的智能体预设全局解析在 `agent-preset-registry` 使用 `selectedDefault ?? default`，
 Web Client 新会话流程本身将 `agentPreset` 作为可选参数传给 Host，因此只需在请求离开 Client 前补全。
 插件在 `apply` 中包装 Client 的 `sessions.create` 实例方法：
 
