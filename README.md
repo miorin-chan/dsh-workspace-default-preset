@@ -22,11 +22,11 @@ The screenshots show the Chinese interface.
 **Default menu entry**
 
 <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/entry-dark.png">
-<img width="190" alt="Default entry in the Workspace menu" src="docs/assets/screenshots/entry-light.png"> </picture>
+<img width="138" alt="Default entry in the Workspace menu" src="docs/assets/screenshots/entry-light.png"> </picture>
 
 **Preset picker**
 
-<picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png"> <img width="228"
+<picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png"> <img width="177"
 alt="Workspace default preset picker with Release Review checked" src="docs/assets/screenshots/main-light.png">
 </picture>
 

@@ -18,11 +18,11 @@
 **默认入口**
 
 <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/entry-dark.png">
-<img width="190" alt="工作区菜单中的「默认」入口" src="docs/assets/screenshots/entry-light.png"> </picture>
+<img width="138" alt="工作区菜单中的「默认」入口" src="docs/assets/screenshots/entry-light.png"> </picture>
 
 **默认预设列表**
 
 <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png"> <img
-width="228" alt="工作区默认预设列表勾选「发布审阅」" src="docs/assets/screenshots/main-light.png"> </picture>
+width="177" alt="工作区默认预设列表勾选「发布审阅」" src="docs/assets/screenshots/main-light.png"> </picture>
 
 [项目文档](docs/README.md)
