@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "owner": "@miorin/dsh-workspace-default-preset",
+  "items": [
+    {
+      "id": "enabled",
+      "control": "switch",
+      "title": {
+        "de": "Arbeitsbereich-Agent-Standards",
+        "en": "Workspace Default Preset",
+        "es": "Valores predeterminados de agente por espacio de trabajo",
+        "fr": "Valeurs par défaut d’agent par espace de travail",
+        "ja": "ワークスペースの Agent 既定値",
+        "pt": "Padrões de agente por espaço de trabalho",
+        "ru": "Пресеты агента для рабочих пространств",
+        "zh": "工作区默认预设"
+      },
+      "options": [
+        {
+          "id": "on",
+          "label": {
+            "de": "Ein",
+            "en": "On",
+            "es": "Activado",
+            "fr": "Activé",
+            "ja": "オン",
+            "pt": "Ativado",
+            "ru": "Вкл.",
+            "zh": "开启"
+          },
+          "target": { "enabled": true }
+        },
+        {
+          "id": "off",
+          "label": {
+            "de": "Aus",
+            "en": "Off",
+            "es": "Desactivado",
+            "fr": "Désactivé",
+            "ja": "オフ",
+            "pt": "Desativado",
+            "ru": "Выкл.",
+            "zh": "关闭"
+          },
+          "target": { "enabled": false }
+        }
+      ]
+    }
+  ]
+}
