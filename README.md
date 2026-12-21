@@ -11,9 +11,10 @@ and pick a preset or **Use global default**.
 - The file is cached per Workspace (reopen the menu or reload DSH after editing manually);
   missing preset IDs fall back to the global default with one warning.
 - Requires DeepSeek Harness `0.2.2-rc.3` or newer.
-  Included in **Workspace Modular Improvement Plan** (`@miorin/dsh-atlas-workspace`); install either one, never both.
-- Standalone install: run `pnpm install --frozen-lockfile` in this directory and select it
-  in **Plugins → Add plugin** (or via `plugin_manager`).
+  Install `@miorin/dsh-workspace-default-preset` on its own or enable it
+  via **Atlas Modular Improvement Plan** (`@miorin/dsh-atlas-atlas`).
+- Local install: run `pnpm install --frozen-lockfile` in this directory and select it in **Plugins → Add plugin**
+  (or via `plugin_manager`).
 
 ## Screenshots
 
