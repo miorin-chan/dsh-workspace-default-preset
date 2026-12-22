@@ -144,7 +144,7 @@ const LABELS: Record<BuiltInLocaleId, Record<LabelKey, string>> & Record<LocaleI
     noticeSaved: 'Las sesiones nuevas de este espacio de trabajo usan {preset}',
     noticeGlobal: 'Predeterminado del espacio de trabajo borrado; las sesiones nuevas usan el global',
     noticeFailed: 'No se pudo guardar el predeterminado del espacio de trabajo',
-    failure: 'Vuelve a abrir el menú del espacio de trabajo',
+    failure: 'Vuelva a abrir el menú del espacio de trabajo',
   },
   fr: {
     menuTitle: 'Par défaut · {current}',
@@ -170,11 +170,11 @@ const LABELS: Record<BuiltInLocaleId, Record<LabelKey, string>> & Record<LocaleI
     menuTitle: 'По умолчанию · {current}',
     menuGlobal: 'Использовать глобальный ({preset})',
     menuGlobalPlain: 'Глобальный по умолчанию',
-    menuUnavailable: 'Нет доступных пресетов агента',
-    noticeSaved: 'Новые сеансы в этом рабочем пространстве используют {preset}',
-    noticeGlobal: 'Значение рабочего пространства сброшено; новые сеансы используют глобальное',
-    noticeFailed: 'Не удалось сохранить значение рабочего пространства',
-    failure: 'Откройте меню рабочего пространства ещё раз',
+    menuUnavailable: 'Нет доступных предустановок агента',
+    noticeSaved: 'Новые сеансы в этой рабочей области используют {preset}',
+    noticeGlobal: 'Значение рабочей области сброшено; новые сеансы используют глобальное',
+    noticeFailed: 'Не удалось сохранить значение рабочей области',
+    failure: 'Откройте меню рабочей области ещё раз',
   },
 }
 
