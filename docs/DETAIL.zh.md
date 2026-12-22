@@ -1,3 +1,3 @@
-![工作区默认预设列表勾选「发布审阅」](assets/screenshots/main-light.png)
+![在工作区菜单中选择默认预设](assets/screenshots/main-light.png)
 
-[查看中文使用指南](https://github.com/miorin-chan/dsh-workspace-default-preset/blob/main/README.zh.md)
+[查看使用指南](https://github.com/miorin-chan/dsh-workspace-default-preset/blob/main/README.zh.md)

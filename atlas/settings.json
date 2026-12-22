@@ -7,13 +7,13 @@
       "control": "switch",
       "group": "@miorin/dsh-atlas-profile#assistant",
       "title": {
-        "de": "Arbeitsbereich-Agent-Standards",
+        "de": "Standardvoreinstellung des Arbeitsbereichs",
         "en": "Workspace Default Preset",
-        "es": "Valores predeterminados de agente por espacio de trabajo",
-        "fr": "Valeurs par défaut d’agent par espace de travail",
-        "ja": "ワークスペースの Agent 既定値",
-        "pt": "Padrões de agente por espaço de trabalho",
-        "ru": "Пресеты агента для рабочих пространств",
+        "es": "Ajuste predeterminado del espacio de trabajo",
+        "fr": "Préréglage par défaut de l’espace de travail",
+        "ja": "ワークスペースの既定プリセット",
+        "pt": "Predefinição padrão do espaço de trabalho",
+        "ru": "Пресет рабочей области по умолчанию",
         "zh": "工作区默认预设"
       },
       "options": [
