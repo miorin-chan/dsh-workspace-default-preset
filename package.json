@@ -39,7 +39,8 @@
     "docs/assets/screenshots/entry-dark.png",
     "docs/assets/screenshots/entry-light.png",
     "docs/assets/screenshots/main-dark.png",
-    "docs/assets/screenshots/main-light.png"
+    "docs/assets/screenshots/main-light.png",
+    "docs/assets/screenshots/main-en-light.png"
   ],
   "engines": {
     "dsh": ">=0.3.0-alpha.1 <0.3.1-0"
