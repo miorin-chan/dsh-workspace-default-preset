@@ -77,7 +77,13 @@ test('the service resolves workspace ids through the registry', async () => {
   const ctx = {
     workspaceRegistry: {
       get(id) {
-        return id === 'ws-1' ? { id, path: workspace } : undefined
+        return id === 'ws-1' ? { id, defaultEnvironmentId: 'env-1' } : undefined
+      },
+      environments: {
+        mainDirectory(envId) {
+          if (envId !== 'env-1') throw new Error(`unknown environment: ${envId}`)
+          return workspace
+        },
       },
     },
     get(name) {

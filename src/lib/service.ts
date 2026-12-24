@@ -43,16 +43,20 @@ export function createWorkspaceAgentPresetService(ctx: Context): WorkspaceAgentP
     return workspace
   }
 
+  const directoryOf = (workspaceId: string): string => {
+    const workspace = workspaceOf(workspaceId)
+    return ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
+  }
+
   const service = {
     async read(workspaceId: string): Promise<WorkspaceAgentPresetValue> {
-      const workspace = workspaceOf(workspaceId)
-      return { agentPreset: await readWorkspacePreset(workspace.path) }
+      return { agentPreset: await readWorkspacePreset(directoryOf(workspaceId)) }
     },
 
     async write(workspaceId: string, agentPreset: string | null): Promise<WorkspaceAgentPresetValue> {
-      const workspace = workspaceOf(workspaceId)
+      const directory = directoryOf(workspaceId)
       if (agentPreset === null) {
-        await writeWorkspacePreset(workspace.path, null)
+        await writeWorkspacePreset(directory, null)
         return { agentPreset: null }
       }
       const preset = normalizePresetId(agentPreset)
@@ -66,7 +70,7 @@ export function createWorkspaceAgentPresetService(ctx: Context): WorkspaceAgentP
           throw new Error(`workspace-agent-preset: unknown agent preset "${preset}"`)
         }
       }
-      return { agentPreset: await writeWorkspacePreset(workspace.path, preset) }
+      return { agentPreset: await writeWorkspacePreset(directory, preset) }
     },
   }
 

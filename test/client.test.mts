@@ -92,7 +92,7 @@ function fakeContext({ stored = 'human-tone', roster = PRESETS, display = true }
       if (key === 'workspaces') {
         return { list: { getSnapshot: () => ({ items: [{ workspaceId: 'ws-1', path: '/tmp/ws-1' }] }) } }
       }
-      if (key === 'remote.workspaceAgentPresets') return namespaces.get(key)
+      if (key === 'remote:workspaceAgentPresets') return namespaces.get(key)
       return undefined
     },
     locale: {
@@ -109,8 +109,8 @@ function fakeContext({ stored = 'human-tone', roster = PRESETS, display = true }
       async $mount(contribution) {
         mounts += 1
         assert.equal(contribution.package, 'dsh-workspace-default-preset')
-        namespaces.set('remote.workspaceAgentPresets', api)
-        return () => namespaces.delete('remote.workspaceAgentPresets')
+        namespaces.set('remote:workspaceAgentPresets', api)
+        return () => namespaces.delete('remote:workspaceAgentPresets')
       },
       agentPresets: {
         async list() {
@@ -166,7 +166,7 @@ const menuContribution = context => context.menus.find(entry => entry.id === 'wo
 const workspaceTarget = { workspaceId: 'ws-1', path: '/tmp/ws-1', displayTitle: 'ws-1' }
 
 test('declares the services it injects', () => {
-  assert.deepEqual(plugin.inject, ['locale', 'contextMenus', 'slots', 'remote', 'remote.agentPresets', 'sessions', 'workspaces'])
+  assert.deepEqual(plugin.inject, ['locale', 'contextMenus', 'slots', 'remote', 'remote:agentPresets', 'sessions', 'workspaces'])
 })
 
 test('registers eight locales and releases them on unload', async () => {
@@ -277,5 +277,5 @@ test('unloading restores sessions.create and withdraws the menu', async () => {
   await Promise.resolve()
   assert.equal(sessions.create, original)
   assert.equal(ctx.mounts(), 1)
-  assert.equal(ctx.get('remote.workspaceAgentPresets'), undefined)
+  assert.equal(ctx.get('remote:workspaceAgentPresets'), undefined)
 })

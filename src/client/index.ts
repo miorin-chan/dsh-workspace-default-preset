@@ -58,7 +58,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 const NS = 'dsh-workspace-default-preset'
 const PACKAGE = 'dsh-workspace-default-preset'
 const NAMESPACE = 'workspaceAgentPresets'
-const REMOTE_KEY = 'remote.' + NAMESPACE
+const REMOTE_KEY = 'remote:' + NAMESPACE
 const MENU_ORDER = 250
 const ICON_KEY = NS + '.preset'
 const DISPLAY_NAMESPACE = 'settings.agentPreset'
@@ -319,7 +319,7 @@ const presetErrorCode = (error: unknown): string | undefined => {
 type PresetRow = AgentPresetRoster['presets'][number]
 
 /** Services this module needs before `apply` runs. */
-export const inject = ['locale', 'contextMenus', 'slots', 'remote', 'remote.agentPresets', 'sessions', 'workspaces']
+export const inject = ['locale', 'contextMenus', 'slots', 'remote', 'remote:agentPresets', 'sessions', 'workspaces']
 
 /**
  * Inject the Workspace default into `sessions.create` and add the Workspace
