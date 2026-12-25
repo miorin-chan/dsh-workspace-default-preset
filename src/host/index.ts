@@ -15,7 +15,7 @@ import type {} from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-typert-registry'
 import type {} from '@deepseek-ai/dsh-workspace'
 import { TYPERT } from '../lib/typert.js'
-import { createWorkspaceAgentPresetService } from '../lib/service.js'
+import { attachUnrecordedSessionPreset, createWorkspaceAgentPresetService } from '../lib/service.js'
 
 export const inject = ['workspaceRegistry']
 
@@ -31,4 +31,5 @@ export function apply(ctx: Context): void {
   ctx.inject(['typert'], (child) => {
     child.effect(() => child.typert.register(TYPERT), 'workspace-agent-preset: typert')
   })
+  attachUnrecordedSessionPreset(ctx)
 }

@@ -1,4 +1,5 @@
-# Activates the bundle. The Host half is inert; the Client half ships through
+# Activates the bundle. The Host half provides the workspace preset service and
+# composes unrecorded workspace sessions; the Client half ships through
 # package.json `dsh.client` and carries Workspace Default Preset.
 - insert:
     - id: workspace-default-preset
