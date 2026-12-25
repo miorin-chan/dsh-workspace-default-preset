@@ -5,8 +5,8 @@
 为每个工作区设置默认智能体预设：在侧栏右键工作区，打开 **默认**，选择 preset 或 **使用全局默认**。
 
 - 配置保存在 `<工作区>/.dsh/agent-preset.json`，
-  生效优先级为「会话显式 preset > 工作区默认 > 全局默认」（仅作用于 Web Client 新建会话，
-  定时任务与子代理保持各自 preset）。
+  生效优先级为「会话显式 preset > 工作区默认 > 全局默认」（作用于 Web Client 新建会话与交接、
+  导入等尚未记录 preset 的工作区会话，定时任务与子代理保持各自 preset）。
 - 配置按工作区缓存，手工修改文件后需重开菜单或重载 DSH；失效的 preset ID 会忽略并记录一次警告后回退全局默认。
 - 可直接安装 `@miorin/dsh-workspace-default-preset`。
 - 本地安装：在本目录运行 `pnpm install --frozen-lockfile` 后，

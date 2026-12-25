@@ -6,7 +6,8 @@ Set a default Agent preset per Workspace: right-click a Workspace in the sidebar
 and pick a preset or **Use global default**.
 
 - Saves `<workspace>/.dsh/agent-preset.json`;
-  precedence is explicit Session preset > Workspace default > global default (applies to Web Client sessions;
+  precedence is explicit Session preset > Workspace default > global default (applies
+  to Web Client new sessions and unrecorded Workspace sessions, such as handed-over or imported conversations;
   schedules and subagents keep their own presets).
 - The file is cached per Workspace (reopen the menu or reload DSH after editing manually);
   missing preset IDs fall back to the global default with one warning.
