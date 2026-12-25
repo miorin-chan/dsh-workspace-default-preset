@@ -9,7 +9,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type { AgentPresetRegistry } from '@deepseek-ai/dsh-agent-preset-registry'
-import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+import type { EnvironmentId, WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { WorkspaceAgentPresetValue } from './typert.js'
 import { normalizePresetId, readWorkspacePreset, writeWorkspacePreset } from './preset-file.js'
 
@@ -24,6 +24,9 @@ export interface WorkspaceAgentPresetService {
     readonly namespace: 'workspaceAgentPresets'
   }
 }
+
+const mainDirectoryOf = (ctx: Context, workspace: { readonly defaultEnvironmentId: EnvironmentId }): string =>
+  ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
 
 /**
  * Build the Workspace-scoped preset service.
@@ -44,10 +47,7 @@ export function createWorkspaceAgentPresetService(ctx: Context): WorkspaceAgentP
     return workspace
   }
 
-  const directoryOf = (workspaceId: string): string => {
-    const workspace = workspaceOf(workspaceId)
-    return ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
-  }
+  const directoryOf = (workspaceId: string): string => mainDirectoryOf(ctx, workspaceOf(workspaceId))
 
   const service = {
     async read(workspaceId: string): Promise<WorkspaceAgentPresetValue> {
@@ -106,16 +106,12 @@ export function attachUnrecordedSessionPreset(ctx: Context): () => boolean {
     let workspace = workspaces.find(item => item.sessionIds.includes(agent.id))
     const { cwd } = agent.session.header
     if (workspace === undefined && typeof cwd === 'string' && cwd.length > 0) {
-      const matches = workspaces.filter(
-        item => ctx.workspaceRegistry.environments.mainDirectory(item.defaultEnvironmentId) === cwd,
-      )
+      const matches = workspaces.filter(item => mainDirectoryOf(ctx, item) === cwd)
       if (matches.length === 1) workspace = matches[0]
     }
     if (workspace === undefined) return undefined
 
-    const desired = await readWorkspacePreset(
-      ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId),
-    )
+    const desired = await readWorkspacePreset(mainDirectoryOf(ctx, workspace))
     if (desired === null) return undefined
     if (presets.composedPreset(agent.ctx) === desired) return undefined
 

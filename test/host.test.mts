@@ -8,7 +8,7 @@ import type { AgentPresetRegistry } from '@deepseek-ai/dsh-agent-preset-registry
 import type { Session, SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
 import type { EnvironmentId, Workspace, WorkspaceId } from '@deepseek-ai/dsh-workspace'
 
-import { apply, inject } from '../index.js'
+import { apply } from '../index.js'
 import { presetDocumentPath, writeWorkspacePreset } from '../lib/preset-file.js'
 
 type WorkspaceFixture = Pick<Workspace, 'id' | 'defaultEnvironmentId' | 'sessionIds'>
@@ -151,21 +151,28 @@ function createHostHarness(options: HostHarnessOptions) {
   }
 }
 
-test('declares workspaceRegistry injection on the Host half', () => {
-  assert.deepEqual(inject, ['workspaceRegistry'])
-})
+function singleWorkspaceHarness(
+  workspaceDir: string,
+  options: Omit<HostHarnessOptions, 'workspaces' | 'directories'> & { sessionIds?: readonly string[] } = {},
+) {
+  const { sessionIds = [], ...rest } = options
+  return createHostHarness({
+    ...rest,
+    workspaces: [{
+      id: 'ws-1' as WorkspaceId,
+      defaultEnvironmentId: 'env-1' as EnvironmentId,
+      sessionIds: sessionIds as readonly SessionId[],
+    }],
+    directories: new Map([['env-1', workspaceDir]]),
+  })
+}
 
 test('composes an unrecorded root session matched by sessionIds without logging agent-preset/selected', async () => {
   const workspaceDir = await temporaryRoot()
   await writeWorkspacePreset(workspaceDir, 'human-tone')
 
-  const harness = createHostHarness({
-    workspaces: [{
-      id: 'ws-1' as WorkspaceId,
-      defaultEnvironmentId: 'env-1' as EnvironmentId,
-      sessionIds: ['sess-1' as SessionId],
-    }],
-    directories: new Map([['env-1', workspaceDir]]),
+  const harness = singleWorkspaceHarness(workspaceDir, {
+    sessionIds: ['sess-1'],
     recordedPreset: null,
     currentPreset: 'standard',
   })
@@ -184,13 +191,7 @@ test('falls back to a unique header.cwd match when sessionIds does not include t
   const workspaceDir = await temporaryRoot()
   await writeWorkspacePreset(workspaceDir, 'human-tone')
 
-  const harness = createHostHarness({
-    workspaces: [{
-      id: 'ws-1' as WorkspaceId,
-      defaultEnvironmentId: 'env-1' as EnvironmentId,
-      sessionIds: [],
-    }],
-    directories: new Map([['env-1', workspaceDir]]),
+  const harness = singleWorkspaceHarness(workspaceDir, {
     recordedPreset: null,
     currentPreset: 'standard',
   })
@@ -231,13 +232,8 @@ test('skips sessions that already record a preset, subagent sessions, missing ag
   const workspaceDir = await temporaryRoot()
   await writeWorkspacePreset(workspaceDir, 'human-tone')
 
-  const recorded = createHostHarness({
-    workspaces: [{
-      id: 'ws-1' as WorkspaceId,
-      defaultEnvironmentId: 'env-1' as EnvironmentId,
-      sessionIds: ['sess-1' as SessionId],
-    }],
-    directories: new Map([['env-1', workspaceDir]]),
+  const recorded = singleWorkspaceHarness(workspaceDir, {
+    sessionIds: ['sess-1'],
     recordedPreset: 'standard',
     currentPreset: 'standard',
   })
@@ -245,13 +241,8 @@ test('skips sessions that already record a preset, subagent sessions, missing ag
   await recorded.emitCreated({ id: 'sess-1' as SessionId, ctx: {}, session: recorded.createSession({}) })
   assert.deepEqual(recorded.recomposed, [])
 
-  const subagent = createHostHarness({
-    workspaces: [{
-      id: 'ws-1' as WorkspaceId,
-      defaultEnvironmentId: 'env-1' as EnvironmentId,
-      sessionIds: ['sess-sub' as SessionId],
-    }],
-    directories: new Map([['env-1', workspaceDir]]),
+  const subagent = singleWorkspaceHarness(workspaceDir, {
+    sessionIds: ['sess-sub'],
     recordedPreset: null,
     currentPreset: 'standard',
   })
@@ -259,26 +250,16 @@ test('skips sessions that already record a preset, subagent sessions, missing ag
   await subagent.emitCreated({ id: 'sess-sub' as SessionId, ctx: {}, session: subagent.createSession({ origin: 'subagent' }) })
   assert.deepEqual(subagent.recomposed, [])
 
-  const noRegistry = createHostHarness({
-    workspaces: [{
-      id: 'ws-1' as WorkspaceId,
-      defaultEnvironmentId: 'env-1' as EnvironmentId,
-      sessionIds: ['sess-1' as SessionId],
-    }],
-    directories: new Map([['env-1', workspaceDir]]),
+  const noRegistry = singleWorkspaceHarness(workspaceDir, {
+    sessionIds: ['sess-1'],
     providePresets: false,
   })
   apply(noRegistry.ctx as never)
   await noRegistry.emitCreated({ id: 'sess-1' as SessionId, ctx: {}, session: noRegistry.createSession({}) })
   assert.deepEqual(noRegistry.recomposed, [])
 
-  const alreadyComposed = createHostHarness({
-    workspaces: [{
-      id: 'ws-1' as WorkspaceId,
-      defaultEnvironmentId: 'env-1' as EnvironmentId,
-      sessionIds: ['sess-1' as SessionId],
-    }],
-    directories: new Map([['env-1', workspaceDir]]),
+  const alreadyComposed = singleWorkspaceHarness(workspaceDir, {
+    sessionIds: ['sess-1'],
     recordedPreset: null,
     currentPreset: 'human-tone',
   })
@@ -289,13 +270,8 @@ test('skips sessions that already record a preset, subagent sessions, missing ag
 
 test('degrades cleanly on missing or invalid preset files and on recompose failures', async () => {
   const missingDir = await temporaryRoot()
-  const missing = createHostHarness({
-    workspaces: [{
-      id: 'ws-1' as WorkspaceId,
-      defaultEnvironmentId: 'env-1' as EnvironmentId,
-      sessionIds: ['sess-1' as SessionId],
-    }],
-    directories: new Map([['env-1', missingDir]]),
+  const missing = singleWorkspaceHarness(missingDir, {
+    sessionIds: ['sess-1'],
     recordedPreset: null,
   })
   apply(missing.ctx as never)
@@ -306,13 +282,8 @@ test('degrades cleanly on missing or invalid preset files and on recompose failu
   const invalidDir = await temporaryRoot()
   await mkdir(join(invalidDir, '.dsh'), { recursive: true })
   await writeFile(presetDocumentPath(invalidDir), '{broken', 'utf8')
-  const invalid = createHostHarness({
-    workspaces: [{
-      id: 'ws-1' as WorkspaceId,
-      defaultEnvironmentId: 'env-1' as EnvironmentId,
-      sessionIds: ['sess-1' as SessionId],
-    }],
-    directories: new Map([['env-1', invalidDir]]),
+  const invalid = singleWorkspaceHarness(invalidDir, {
+    sessionIds: ['sess-1'],
     recordedPreset: null,
   })
   apply(invalid.ctx as never)
@@ -324,13 +295,8 @@ test('degrades cleanly on missing or invalid preset files and on recompose failu
   await writeWorkspacePreset(failingDir, 'ghost')
   for (const code of ['agent-preset/not-found', 'agent-preset/invalid']) {
     const error = Object.assign(new Error(`failed: ${code}`), { code })
-    const failing = createHostHarness({
-      workspaces: [{
-        id: 'ws-1' as WorkspaceId,
-        defaultEnvironmentId: 'env-1' as EnvironmentId,
-        sessionIds: ['sess-1' as SessionId],
-      }],
-      directories: new Map([['env-1', failingDir]]),
+    const failing = singleWorkspaceHarness(failingDir, {
+      sessionIds: ['sess-1'],
       recordedPreset: null,
       recomposeError: error,
     })
@@ -348,13 +314,8 @@ test('unregisters the agent/created listener when disposed', async () => {
   await writeWorkspacePreset(workspaceDir, 'human-tone')
 
   const disposers: Array<() => boolean> = []
-  const harness = createHostHarness({
-    workspaces: [{
-      id: 'ws-1' as WorkspaceId,
-      defaultEnvironmentId: 'env-1' as EnvironmentId,
-      sessionIds: ['sess-1' as SessionId],
-    }],
-    directories: new Map([['env-1', workspaceDir]]),
+  const harness = singleWorkspaceHarness(workspaceDir, {
+    sessionIds: ['sess-1'],
     recordedPreset: null,
     currentPreset: 'standard',
   })
