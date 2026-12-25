@@ -5,4 +5,4 @@
 - [变更记录](../CHANGELOG.md)：版本变化。
 - [README](../README.md) · [中文 README](../README.zh.md)：安装与使用说明。
 
-开发约定见 [AGENTS.md](../AGENTS.md) 与 [AGENTS.local.md](../AGENTS.local.md)。
+开发约定见 [AGENTS.md](../AGENTS.md)。
