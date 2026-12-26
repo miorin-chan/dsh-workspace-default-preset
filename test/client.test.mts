@@ -1,23 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import {
+  assertEightLocaleParity,
+  createTestContext,
+  loadClientBundle,
+} from '@miorin/dsh-plugin-test-kit'
 
-/** Capture the module registration the browser module loader would receive. */
-let registration
-globalThis.window = {
-  __ModuleLoader__: {
-    load(entry) {
-      registration = entry
-    },
-  },
-}
-await import('../client.js')
-
-assert.equal(registration.id, '@miorin/dsh-workspace-default-preset')
-const plugin = registration.factory()
-
-/** Read `{name}` placeholders the way the shared locale formatter does. */
-const translate = (dictionary) => (key, values = {}) =>
-  String(dictionary[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? `{${name}}`))
+const { plugin } = loadClientBundle(new URL('../client.js', import.meta.url), {
+  expectedId: '@miorin/dsh-workspace-default-preset',
+})
 
 const PRESETS = [
   { id: 'standard', isDefault: true },
@@ -42,17 +33,14 @@ const DISPLAY_DICTIONARY = {
  * namespace, the Session and Workspace services, and a context menu registry.
  */
 function fakeContext({ stored = 'human-tone', roster = PRESETS, display = true } = {}) {
-  const effects = []
-  const namespaces = new Map()
-  if (display) namespaces.set('settings.agentPreset', DISPLAY_DICTIONARY)
-  const icons = []
   const menus = []
   const notices = []
   const created = []
   const writes = []
+  const reads = []
+  const selected = []
   let mounts = 0
 
-  const selected = []
   const sessions = {
     async create(options = {}) {
       created.push({ ...options })
@@ -79,79 +67,54 @@ function fakeContext({ stored = 'human-tone', roster = PRESETS, display = true }
       return { ok: true, value: { agentPreset } }
     },
   }
-  const reads = []
 
-  const ctx = {
-    effect(install) {
-      const dispose = install()
-      effects.push(dispose)
-      return dispose
-    },
-    get(key) {
-      if (key === 'sessions') return sessions
-      if (key === 'workspaces') {
-        return { list: { getSnapshot: () => ({ items: [{ workspaceId: 'ws-1', path: '/tmp/ws-1' }] }) } }
-      }
-      if (key === 'remote:workspaceAgentPresets') return namespaces.get(key)
-      return undefined
-    },
-    locale: {
-      register(namespace, labels) {
-        namespaces.set(namespace, labels)
-        return () => namespaces.delete(namespace)
-      },
-      bind(namespace) {
-        const dictionaries = namespaces.get(namespace)
-        return dictionaries === undefined ? translate({}) : translate(dictionaries.en)
-      },
-    },
-    remote: {
-      async $mount(contribution) {
-        mounts += 1
-        assert.equal(contribution.package, 'dsh-workspace-default-preset')
-        namespaces.set('remote:workspaceAgentPresets', api)
-        return () => namespaces.delete('remote:workspaceAgentPresets')
-      },
-      agentPresets: {
-        async list() {
-          return { ok: true, value: { presets: roster } }
+  const ctx = createTestContext({
+    activeLocale: 'en',
+    services: {
+      sessions,
+      workspaces: { list: { getSnapshot: () => ({ items: [{ workspaceId: 'ws-1', path: '/tmp/ws-1' }] }) } },
+      remote: {
+        async $mount(contribution) {
+          mounts += 1
+          assert.equal(contribution.package, 'dsh-workspace-default-preset')
+          ctx.provide('remote:workspaceAgentPresets', api)
+          return () => ctx.removeService('remote:workspaceAgentPresets')
         },
-        async select(sessionId, agentPreset) {
-          selected.push({ sessionId, agentPreset })
-          return { ok: true, value: agentPreset }
+        agentPresets: {
+          async list() {
+            return { ok: true, value: { presets: roster } }
+          },
+          async select(sessionId, agentPreset) {
+            selected.push({ sessionId, agentPreset })
+            return { ok: true, value: agentPreset }
+          },
+        },
+      },
+      contextMenus: {
+        register(contribution) {
+          menus.push(contribution)
+          return () => {
+            const index = menus.indexOf(contribution)
+            if (index >= 0) menus.splice(index, 1)
+          }
+        },
+        notify(text, success) {
+          notices.push({ text, success })
         },
       },
     },
-    slots: {
-      inject(key, callback) {
-        assert.equal(key, 'contextMenu.icon')
-        return callback()
-      },
-      register(options) {
-        icons.push(options)
-        return () => undefined
-      },
-    },
-    contextMenus: {
-      register(contribution) {
-        menus.push(contribution)
-        return () => undefined
-      },
-      notify(text, success) {
-        notices.push({ text, success })
-      },
-    },
-    sessionCreateCount: () => created.length,
-    created,
-    writes,
-    reads,
-    selected,
-    icons,
-    menus,
-    notices,
-    mounts: () => mounts,
+  })
+  if (display) {
+    ctx.effect(() => ctx.locale.register('settings.agentPreset', DISPLAY_DICTIONARY), 'display dictionary')
   }
-  ctx.effects = effects
+  ctx.sessionCreateCount = () => created.length
+  ctx.created = created
+  ctx.writes = writes
+  ctx.reads = reads
+  ctx.selected = selected
+  ctx.menus = menus
+  ctx.notices = notices
+  ctx.mounts = () => mounts
   return ctx
 }
 
@@ -160,6 +123,14 @@ async function mount(context) {
   plugin.apply(context)
   await Promise.resolve()
   await Promise.resolve()
+}
+
+/** Dispose the test context and wait for the async Remote unmount. */
+async function unmount(context) {
+  await context.dispose()
+  await Promise.resolve()
+  await Promise.resolve()
+  context.assertClean()
 }
 
 const menuContribution = context => context.menus.find(entry => entry.id === 'workspace.agent-preset')
@@ -172,11 +143,12 @@ test('declares the services it injects', () => {
 test('registers eight locales and releases them on unload', async () => {
   const ctx = fakeContext()
   await mount(ctx)
+  assertEightLocaleParity(ctx.locale.getNamespace('dsh-workspace-default-preset'))
   const labels = ctx.locale.bind('dsh-workspace-default-preset')
   for (const language of ['en', 'zh', 'ja', 'de', 'es', 'fr', 'pt', 'ru']) {
     assert.ok(labels(`missing-${language}`), 'bind returns a translator')
   }
-  for (const dispose of ctx.effects) dispose()
+  await unmount(ctx)
 })
 
 test('injects the workspace default into sessions.create when the caller supplies none', async () => {
@@ -191,7 +163,7 @@ test('injects the workspace default into sessions.create when the caller supplie
   assert.equal(ctx.created[2].agentPreset, 'standard')
   await sessions.create({ cwd: '/tmp/other' })
   assert.equal(ctx.created[3].agentPreset, undefined)
-  for (const dispose of ctx.effects) dispose()
+  await unmount(ctx)
 })
 
 test('falls back once when the stored workspace preset no longer resolves', async () => {
@@ -213,7 +185,7 @@ test('falls back once when the stored workspace preset no longer resolves', asyn
   assert.equal(attempts, 2)
   assert.equal(ctx.created.length, 1)
   assert.equal(ctx.created[0].agentPreset, undefined)
-  for (const dispose of ctx.effects) dispose()
+  await unmount(ctx)
 })
 
 test('workspace menu lists presets and writes the chosen default', async () => {
@@ -236,7 +208,10 @@ test('workspace menu lists presets and writes the chosen default', async () => {
     assert.deepEqual(child.icon, { key: 'dsh-workspace-default-preset.preset' })
   }
   assert.deepEqual(parent.icon, { key: 'dsh-workspace-default-preset.preset' })
-  assert.deepEqual(ctx.icons, [{ name: 'contextMenu.icon', key: 'dsh-workspace-default-preset.preset' }])
+  assert.deepEqual(
+    ctx.slots.entries('contextMenu.icon').map(entry => entry.options),
+    [{ name: 'contextMenu.icon', key: 'dsh-workspace-default-preset.preset' }],
+  )
 
   const human = parent.children.find(child => child.id === 'preset:human-tone')
   assert.equal(human.label, 'Human tone')
@@ -255,7 +230,7 @@ test('workspace menu lists presets and writes the chosen default', async () => {
   assert.deepEqual(ctx.selected.at(-1), { sessionId: 'blank-1', agentPreset: 'standard' })
   const cleared = await contribution.resolve(workspaceTarget, new AbortController().signal)
   assert.equal(cleared[0].label, 'Default · Global default')
-  for (const dispose of ctx.effects) dispose()
+  await unmount(ctx)
 })
 
 test('leaves preset ids when the display dictionary is unavailable', async () => {
@@ -264,7 +239,7 @@ test('leaves preset ids when the display dictionary is unavailable', async () =>
   const actions = await menuContribution(ctx).resolve(workspaceTarget, new AbortController().signal)
   assert.equal(actions[0].label, 'Default · cordis')
   assert.equal(actions[0].children.find(child => child.id === 'preset:cordis').label, 'cordis ✓')
-  for (const dispose of ctx.effects) dispose()
+  await unmount(ctx)
 })
 
 test('unloading restores sessions.create and withdraws the menu', async () => {
@@ -273,9 +248,9 @@ test('unloading restores sessions.create and withdraws the menu', async () => {
   const original = sessions.create
   await mount(ctx)
   assert.notEqual(sessions.create, original)
-  for (const dispose of ctx.effects) dispose()
-  await Promise.resolve()
+  await unmount(ctx)
   assert.equal(sessions.create, original)
   assert.equal(ctx.mounts(), 1)
   assert.equal(ctx.get('remote:workspaceAgentPresets'), undefined)
+  assert.equal(ctx.menus.length, 0)
 })
