@@ -39,7 +39,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { AgentPresetRoster } from '@deepseek-ai/dsh-agent-preset-registry/types'
 import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { BuiltInLocaleId, LocaleId } from '@deepseek-ai/dsh-client-locale/client'
+import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type { ContextMenuTargetMap, MenuAction } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { ReactNode } from 'react'
@@ -95,7 +95,9 @@ type LabelKey =
   | 'noticeGlobal'
   | 'noticeFailed'
   | 'failure'
-const LABELS: Record<BuiltInLocaleId, Record<LabelKey, string>> & Record<LocaleId, Record<LabelKey, string>> = {
+type OfficialLocaleId = 'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru'
+
+const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
   en: {
     menuTitle: 'Default · {current}',
     menuGlobal: 'Use global default ({preset})',
