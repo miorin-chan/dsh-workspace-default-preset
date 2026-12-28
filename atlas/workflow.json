@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "text": {
+    "en": "Choosing a default preset for a workspace saves it to .dsh/agent-preset.json. New sessions use it first. Restore the global default from the workspace menu.",
+    "zh": "选定工作区默认预设后，会写入 .dsh/agent-preset.json。新会话优先使用它，可在工作区菜单中恢复全局默认。",
+    "ja": "ワークスペースの既定のプリセットを選ぶと .dsh/agent-preset.json に保存され、新規セッションで優先されます。ワークスペースのメニューから全体の既定値に戻せます。",
+    "de": "Die Standardvoreinstellung für den Arbeitsbereich wird in .dsh/agent-preset.json gespeichert und für neue Sitzungen bevorzugt. Im Arbeitsbereichsmenü können Sie den globalen Standard wiederherstellen.",
+    "es": "El ajuste preestablecido elegido como predeterminado para el espacio de trabajo se guarda en .dsh/agent-preset.json y tiene prioridad en las sesiones nuevas. Restaure el valor predeterminado global desde el menú del espacio de trabajo.",
+    "fr": "Le préréglage choisi par défaut pour l’espace de travail est enregistré dans .dsh/agent-preset.json et devient prioritaire pour les nouvelles sessions. Rétablissez le préréglage global par défaut depuis le menu de l’espace de travail.",
+    "pt": "A predefinição escolhida como padrão do espaço de trabalho é salva em .dsh/agent-preset.json e tem prioridade em novas sessões. Restaure o padrão global no menu do espaço de trabalho.",
+    "ru": "Выбранная для рабочей области предустановка по умолчанию записывается в .dsh/agent-preset.json и имеет приоритет для новых сеансов. Вернуть глобальную настройку можно в меню рабочей области."
+  }
+}
