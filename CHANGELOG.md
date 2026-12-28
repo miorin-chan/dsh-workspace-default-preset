@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7 — 2026-12-28
+
+- Minify the client script and check for missing translations across all eight languages at build time.
+
 ## 0.1.6 — 2026-12-26
 
 - Support the DSH 0.4.0 release line (workspace environment directory lookup and remote service keys).
