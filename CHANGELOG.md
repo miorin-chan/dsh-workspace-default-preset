@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8 — 2026-12-29
+
+- Configure workspace defaults for acp agents alongside dsh presets.
+
 ## 0.1.7 — 2026-12-28
 
 - Minify the client script and check for missing translations across all eight languages at build time.
