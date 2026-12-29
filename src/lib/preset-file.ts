@@ -8,6 +8,9 @@
 
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import type { PresetField, WorkspaceAgentPresetValue } from './typert.js'
+
+const EMPTY: WorkspaceAgentPresetValue = { agentPreset: null, acpProfileId: null }
 
 /** Relative path of the Workspace-owned preset document. */
 export const PRESET_RELATIVE_PATH = join('.dsh', 'agent-preset.json')
@@ -48,29 +51,32 @@ export function normalizePresetId(value: unknown): string | null {
 /**
  * Parse one preset document.
  * @param text - file contents.
- * @returns the declared preset id, or null for an absent or malformed value.
+ * @returns defaults with malformed fields ignored individually.
  */
-export function parsePresetDocument(text: string): string | null {
+export function parsePresetDocument(text: string): WorkspaceAgentPresetValue {
   let document: unknown
   try {
     document = JSON.parse(text)
   } catch {
-    return null
+    return EMPTY
   }
-  if (document === null || typeof document !== 'object' || Array.isArray(document)) return null
-  return normalizePresetId(Reflect.get(document, 'agentPreset'))
+  if (document === null || typeof document !== 'object' || Array.isArray(document)) return EMPTY
+  return {
+    agentPreset: normalizePresetId(Reflect.get(document, 'agentPreset')),
+    acpProfileId: normalizePresetId(Reflect.get(document, 'acpProfileId')),
+  }
 }
 
 /**
  * Read one Workspace's default preset.
  * @param directory - absolute Workspace directory.
- * @returns the declared preset id, or null when the Workspace has none.
+ * @returns both defaults, with null for each unset field.
  */
-export async function readWorkspacePreset(directory: string): Promise<string | null> {
+export async function readWorkspacePreset(directory: string): Promise<WorkspaceAgentPresetValue> {
   try {
     return parsePresetDocument(await readFile(presetDocumentPath(directory), 'utf8'))
   } catch {
-    return null
+    return EMPTY
   }
 }
 
@@ -78,26 +84,31 @@ export async function readWorkspacePreset(directory: string): Promise<string | n
  * Write or clear one Workspace's default preset.
  * @param directory - absolute Workspace directory.
  * @param presetId - preset to store, or null to remove the Workspace default.
- * @returns the value now stored.
+ * @param field - which default to change.
+ * @returns both values now stored.
  */
-export async function writeWorkspacePreset(directory: string, presetId: string | null): Promise<string | null> {
+export async function writeWorkspacePreset(
+  directory: string, presetId: string | null, field: PresetField = 'agentPreset',
+): Promise<WorkspaceAgentPresetValue> {
   const file = presetDocumentPath(directory)
-  if (presetId === null) {
+  const next = { ...await readWorkspacePreset(directory), [field]: presetId }
+  if (next.agentPreset === null && next.acpProfileId === null) {
     try {
       await unlink(file)
     } catch (error) {
       if (errorCodeOf(error) !== 'ENOENT') throw error
     }
-    return null
+    return next
   }
   await mkdir(dirname(file), { recursive: true })
   const temporary = `${file}.${process.pid}.${Date.now()}.tmp`
   try {
-    await writeFile(temporary, JSON.stringify({ agentPreset: presetId }, null, 2) + '\n', 'utf8')
+    const document = { agentPreset: next.agentPreset ?? undefined, acpProfileId: next.acpProfileId ?? undefined }
+    await writeFile(temporary, JSON.stringify(document, null, 2) + '\n', 'utf8')
     await rename(temporary, file)
   } catch (error) {
     await unlink(temporary).catch(() => undefined)
     throw error
   }
-  return presetId
+  return next
 }

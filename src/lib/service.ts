@@ -10,13 +10,13 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { AgentPresetRegistry } from '@deepseek-ai/dsh-agent-preset-registry'
 import type { EnvironmentId, WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
-import type { WorkspaceAgentPresetValue } from './typert.js'
+import type { PresetField, WorkspaceAgentPresetValue } from './typert.js'
 import { normalizePresetId, readWorkspacePreset, writeWorkspacePreset } from './preset-file.js'
 
 /** The service bound to the `workspaceAgentPresets` namespace. */
 export interface WorkspaceAgentPresetService {
   read(workspaceId: string): Promise<WorkspaceAgentPresetValue>
-  write(workspaceId: string, agentPreset: string | null): Promise<WorkspaceAgentPresetValue>
+  write(workspaceId: string, field: PresetField, id: string | null): Promise<WorkspaceAgentPresetValue>
   /** Wire binding the Gateway reads to mount the namespace. Internal shape, verified against 0.2.2-rc.5. */
   readonly typertRemote: {
     readonly service: WorkspaceAgentPresetService
@@ -49,29 +49,29 @@ export function createWorkspaceAgentPresetService(ctx: Context): WorkspaceAgentP
 
   const directoryOf = (workspaceId: string): string => mainDirectoryOf(ctx, workspaceOf(workspaceId))
 
+  // Keep read-modify-write operations from different windows in order.
+  let pending = Promise.resolve()
   const service = {
     async read(workspaceId: string): Promise<WorkspaceAgentPresetValue> {
-      return { agentPreset: await readWorkspacePreset(directoryOf(workspaceId)) }
+      return readWorkspacePreset(directoryOf(workspaceId))
     },
 
-    async write(workspaceId: string, agentPreset: string | null): Promise<WorkspaceAgentPresetValue> {
+    async write(workspaceId: string, field: PresetField, id: string | null): Promise<WorkspaceAgentPresetValue> {
       const directory = directoryOf(workspaceId)
-      if (agentPreset === null) {
-        await writeWorkspacePreset(directory, null)
-        return { agentPreset: null }
-      }
-      const preset = normalizePresetId(agentPreset)
-      if (preset === null) {
-        throw new Error('workspace-agent-preset: agentPreset must be a non-empty preset id or null')
+      const preset = normalizePresetId(id)
+      if (id !== null && preset === null) {
+        throw new Error(`workspace-agent-preset: ${field} must be a non-empty preset id or null`)
       }
       const presets = ctx.get('agentPresets')
-      if (presets !== undefined) {
+      if (field === 'agentPreset' && preset !== null && presets !== undefined) {
         const known = await presets.list()
         if (!known.some(candidate => candidate.id === preset)) {
           throw new Error(`workspace-agent-preset: unknown agent preset "${preset}"`)
         }
       }
-      return { agentPreset: await writeWorkspacePreset(directory, preset) }
+      const write = pending.then(() => writeWorkspacePreset(directory, preset, field))
+      pending = write.then(() => {}, () => {})
+      return write
     },
   }
 
@@ -111,7 +111,7 @@ export function attachUnrecordedSessionPreset(ctx: Context): () => boolean {
     }
     if (workspace === undefined) return undefined
 
-    const desired = await readWorkspacePreset(mainDirectoryOf(ctx, workspace))
+    const { agentPreset: desired } = await readWorkspacePreset(mainDirectoryOf(ctx, workspace))
     if (desired === null) return undefined
     if (presets.composedPreset(agent.ctx) === desired) return undefined
 

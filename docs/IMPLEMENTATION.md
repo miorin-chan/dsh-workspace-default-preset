@@ -13,7 +13,7 @@ Web Client 新会话流程本身将 `agentPreset` 作为可选参数传给 Host�
 3. 查不到时原样放行，交由 Host 解析全局默认。
 4. 查到后补上 `agentPreset` 再调用原方法。
 
-保存默认值时，还会查找 `blank` 且 `cwd` 等于该工作区、Client 仍持有 Agent scope 的未开始会话，
+保存 DSH 预设时，还会查找 `blank` 且 `cwd` 等于该工作区、Client 仍持有 Agent scope 的未开始会话，
 调用 `agentPresets.select` 同步组合。
 定时任务、子 Agent 与 CLI 路径不经过 Client 的 `sessions.create`。
 
@@ -33,19 +33,33 @@ Host 侧在 `src/lib/service.ts` 导出 `attachUnrecordedSessionPreset(ctx)`，
 4. 调用 `presets.recompose(agent.ctx, desired)` 而不追加 `agent-preset/selected`，保持冷打开会话日志整洁；
    若重组合失败，记录警告并静默回退到全局默认，不阻塞 `agents.resume` 等激活流程。
 
+## 可选的 ACP 智能体
+
+打开菜单时，Client 从 `acpActiveSession.getAgentRoster()` 读取启用的智能体和全局默认值。
+服务缺失或列表为空时只显示原生预设。
+有智能体时在同一子菜单内用两组标题和分隔线呈现，复用原生菜单操作。
+
+`workspacePresetDefaults.getAcpProfileId(workspaceId)` 从同一份工作区缓存读取 ACP 配置档 ID。
+ACP 在切入时对照启用列表解析有效选项。
+保存 ACP 默认值只更新工作区配置和缓存，不调用 `agentPresets.select`。
+
 ## 宿主存储与 Remote 协议
 
-- 工作区默认值保存在 `<workspace>/.dsh/agent-preset.json`（如 `{ "agentPreset": "standard" }`）。
+- 工作区默认值保存在 `<workspace>/.dsh/agent-preset.json`，
+  例如 `{ "agentPreset": "standard", "acpProfileId": "codex" }`。
+  两个字段均可省略，清除最后一个字段时删除文件。
 - Host 注册 `workspaceAgentPresets` 服务，将 `workspaceId` 经 durable Workspace registry 解析成目录并限定只读写该文件；
-  写入使用同目录临时文件加原子重命名，删除文件表示恢复全局默认，浏览器不传递文件系统路径。
-- Host 在 `index.js` 显式注册手写 Typert manifest（`src/lib/typert.ts`），
-  提供独立于 `typert-loader` 包缓存的严格 codec；Client 通过 `src/client/index.ts` 挂载同名 Remote namespace。
+  同一服务串行更新指定字段，写入使用同目录临时文件加原子重命名。
+  浏览器不传递文件系统路径。
+- Host 和 Client 复用 `src/lib/typert.ts` 的同一组 Typert 描述符。
+  `read(workspaceId)` 与 `write(workspaceId, field, id)` 都返回两个字段，未设置项为 `null`。
 
 ## 菜单呈现与失效回退
 
 - 内置 preset 按与 `presetDisplayText` 相同的 id 到词典键映射从 `settings.agentPreset` 读取全名，
   自定义 preset 显示声明名称；通过 `ui-context-menu` 的 keyed slot `contextMenu.icon` 复用内置 preset 图标，
   词典或图标不可用时分别回退 id 或留空。
-- 读取时若文件缺失、不可读或 JSON 无效，视作无工作区默认；写入时校验非空、长度、控制字符及 preset 名册存在性。
+- 读取时若文件缺失、不可读或 JSON 无效，视作无工作区默认。
+  写入时校验非空、长度、控制字符，原生预设另查 DSH 名册。
 - 注入后若 Host 返回 `agent-preset/not-found` 或 `agent-preset/invalid`，删除缓存并以无 `agentPreset` 重试一次。
 - 停用插件时恢复原 `sessions.create`、撤回 Remote 菜单，并注销 Host 侧 `agent/created` 监听。

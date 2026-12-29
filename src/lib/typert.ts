@@ -1,9 +1,7 @@
 /**
- * Host-side Typert manifest for `dsh-workspace-default-preset`.
+ * Shared Typert descriptors for `dsh-workspace-default-preset`.
  *
- * Hand-written in the shape the generator emits: `typert-loader` imports this
- * module from the package's `./typert` export and registers the invocation
- * records, while the service's `typertRemote` binding names the same namespace.
+ * The Host registers this manifest and the Client mounts the same invocations.
  * Codecs are strict; only plain JSON crosses the wire.
  *
  * The descriptor interfaces below are the local structural shape of a generated
@@ -84,7 +82,7 @@ const workspaceId = (value: unknown): string => {
 const presetOrNull = (value: unknown): string | null => {
   if (value === null) return null
   if (typeof value !== 'string' || value.trim().length === 0 || value.length > 200) {
-    throw new TypeError('agentPreset must be a non-empty preset id or null')
+    throw new TypeError('expected a non-empty preset id or null')
   }
   return value
 }
@@ -92,6 +90,14 @@ const presetOrNull = (value: unknown): string | null => {
 /** One decoded preset result. */
 export interface WorkspaceAgentPresetValue {
   readonly agentPreset: string | null
+  readonly acpProfileId: string | null
+}
+
+export type PresetField = keyof WorkspaceAgentPresetValue
+
+const presetField = (field: unknown): PresetField => {
+  if (field !== 'agentPreset' && field !== 'acpProfileId') throw new TypeError('unknown preset field')
+  return field
 }
 
 /** @param value - candidate result. */
@@ -99,20 +105,19 @@ const presetResult = (value: unknown): WorkspaceAgentPresetValue => {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     throw new TypeError('agent preset result must be an object')
   }
-  const agentPreset: unknown = Reflect.get(value, 'agentPreset')
-  if (agentPreset !== null && typeof agentPreset !== 'string') {
-    throw new TypeError('agentPreset must be a string or null')
+  return {
+    agentPreset: presetOrNull(Reflect.get(value, 'agentPreset')),
+    acpProfileId: presetOrNull(Reflect.get(value, 'acpProfileId')),
   }
-  return { agentPreset }
 }
 
 const presetResultCodec = codec('WorkspaceAgentPreset', presetResult)
 
-const workspaceParameter = (name: string): TypertParameter => ({
+const parameter = (name: string, parse: (value: unknown) => unknown): TypertParameter => ({
   name,
   wire: name,
   source: 'json',
-  codec: codec('WorkspaceId', workspaceId),
+  codec: codec(name, parse),
 })
 
 /** Strict manifest registered by `typert-loader` from the package's `./typert` export. */
@@ -132,7 +137,7 @@ export const TYPERT: TypertManifest = {
       namespace: 'workspaceAgentPresets',
       method: 'read',
       invocation: { kind: 'direct' },
-      parameters: [workspaceParameter('workspaceId')],
+      parameters: [parameter('workspaceId', workspaceId)],
       result: presetResultCodec,
     },
     {
@@ -142,13 +147,9 @@ export const TYPERT: TypertManifest = {
       method: 'write',
       invocation: { kind: 'direct' },
       parameters: [
-        workspaceParameter('workspaceId'),
-        {
-          name: 'agentPreset',
-          wire: 'agentPreset',
-          source: 'json',
-          codec: codec('AgentPresetId', presetOrNull),
-        },
+        parameter('workspaceId', workspaceId),
+        parameter('field', presetField),
+        parameter('id', presetOrNull),
       ],
       result: presetResultCodec,
     },

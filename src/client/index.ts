@@ -43,6 +43,7 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type { ContextMenuTargetMap, MenuAction } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { ReactNode } from 'react'
+import { TYPERT, type PresetField, type WorkspaceAgentPresetValue } from '../lib/typert.js'
 // Type-only pulls that declare the Client services and menu target this module
 // reads: `remote` (gateway), `remote.agentPresets`, `sessions`, `workspaces`,
 // `locale`, `contextMenus`, `slots`, and the `workspace` menu target.
@@ -56,9 +57,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 
 const NS = 'dsh-workspace-default-preset'
-const PACKAGE = 'dsh-workspace-default-preset'
-const NAMESPACE = 'workspaceAgentPresets'
-const REMOTE_KEY = 'remote:' + NAMESPACE
+const REMOTE_KEY = 'remote:workspaceAgentPresets'
 const MENU_ORDER = 250
 const ICON_KEY = NS + '.preset'
 const DISPLAY_NAMESPACE = 'settings.agentPreset'
@@ -88,6 +87,9 @@ const PresetGlyph = isReactModule(React) && typeof glyph === 'function'
 /** Visible text this module renders itself; plugin-meta text lives in locale/*.json. */
 type LabelKey =
   | 'menuTitle'
+  | 'menuDsh'
+  | 'menuAcp'
+  | 'noticeAcp'
   | 'menuGlobal'
   | 'menuGlobalPlain'
   | 'menuUnavailable'
@@ -99,7 +101,10 @@ type OfficialLocaleId = 'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru'
 
 const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
   en: {
-    menuTitle: 'Default · {current}',
+    menuTitle: 'Default',
+    menuDsh: 'DSH presets',
+    menuAcp: 'ACP agents',
+    noticeAcp: 'Workspace ACP default: {preset}',
     menuGlobal: 'Use global default ({preset})',
     menuGlobalPlain: 'Global default',
     menuUnavailable: 'No agent presets are available',
@@ -109,7 +114,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     failure: 'Reopen the workspace menu to try again',
   },
   zh: {
-    menuTitle: '默认 · {current}',
+    menuTitle: '默认',
+    menuDsh: 'DSH 预设',
+    menuAcp: 'ACP 智能体',
+    noticeAcp: '工作区默认 ACP 智能体已设为「{preset}」',
     menuGlobal: '使用全局默认（{preset}）',
     menuGlobalPlain: '全局默认',
     menuUnavailable: '当前没有可用的智能体预设',
@@ -119,7 +127,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     failure: '请从工作区菜单重试',
   },
   ja: {
-    menuTitle: '既定 · {current}',
+    menuTitle: '既定',
+    menuDsh: 'DSH プリセット',
+    menuAcp: 'ACP エージェント',
+    noticeAcp: 'ワークスペースの既定の ACP エージェントを「{preset}」に設定しました',
     menuGlobal: 'グローバル既定値を使用 ({preset})',
     menuGlobalPlain: 'グローバル既定値',
     menuUnavailable: '利用できる Agent プリセットがありません',
@@ -129,7 +140,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     failure: 'ワークスペースメニューから再試行してください',
   },
   de: {
-    menuTitle: 'Standard · {current}',
+    menuTitle: 'Standard',
+    menuDsh: 'DSH-Voreinstellungen',
+    menuAcp: 'ACP-Agenten',
+    noticeAcp: 'ACP-Standard für diesen Arbeitsbereich: {preset}',
     menuGlobal: 'Globalen Standard verwenden ({preset})',
     menuGlobalPlain: 'Globaler Standard',
     menuUnavailable: 'Keine Agent-Presets verfügbar',
@@ -139,7 +153,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     failure: 'Öffnen Sie das Arbeitsbereichsmenü erneut',
   },
   es: {
-    menuTitle: 'Predeterminado · {current}',
+    menuTitle: 'Predeterminado',
+    menuDsh: 'Preajustes de DSH',
+    menuAcp: 'Agentes ACP',
+    noticeAcp: 'Agente ACP predeterminado del espacio de trabajo: {preset}',
     menuGlobal: 'Usar el predeterminado global ({preset})',
     menuGlobalPlain: 'Predeterminado global',
     menuUnavailable: 'No hay presets de agente disponibles',
@@ -149,7 +166,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     failure: 'Vuelva a abrir el menú del espacio de trabajo',
   },
   fr: {
-    menuTitle: 'Par défaut · {current}',
+    menuTitle: 'Par défaut',
+    menuDsh: 'Préréglages DSH',
+    menuAcp: 'Agents ACP',
+    noticeAcp: 'Agent ACP par défaut de cet espace de travail : {preset}',
     menuGlobal: 'Utiliser la valeur globale ({preset})',
     menuGlobalPlain: 'Valeur globale',
     menuUnavailable: 'Aucun preset d’agent disponible',
@@ -159,7 +179,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     failure: 'Rouvrez le menu de l’espace de travail',
   },
   pt: {
-    menuTitle: 'Padrão · {current}',
+    menuTitle: 'Padrão',
+    menuDsh: 'Predefinições do DSH',
+    menuAcp: 'Agentes ACP',
+    noticeAcp: 'Agente ACP padrão deste espaço de trabalho: {preset}',
     menuGlobal: 'Usar o padrão global ({preset})',
     menuGlobalPlain: 'Padrão global',
     menuUnavailable: 'Nenhum preset de agente disponível',
@@ -169,7 +192,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     failure: 'Abra novamente o menu do espaço de trabalho',
   },
   ru: {
-    menuTitle: 'По умолчанию · {current}',
+    menuTitle: 'По умолчанию',
+    menuDsh: 'Предустановки DSH',
+    menuAcp: 'Агенты ACP',
+    noticeAcp: 'Агент ACP по умолчанию для рабочей области: {preset}',
     menuGlobal: 'Использовать глобальный ({preset})',
     menuGlobalPlain: 'Глобальный по умолчанию',
     menuUnavailable: 'Нет доступных предустановок агента',
@@ -186,119 +212,17 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   }
 }
 
-/** @param value - candidate wire value. */
-const parseWorkspaceId = (value: unknown): string => {
-  if (typeof value !== 'string' || value.length === 0) {
-    throw new TypeError('workspaceId must be a non-empty string')
-  }
-  return value
-}
-
-/** @param value - candidate wire value. */
-const parsePresetOrNull = (value: unknown): string | null => {
-  if (value === null) return null
-  if (typeof value !== 'string' || value.trim().length === 0 || value.length > 200) {
-    throw new TypeError('agentPreset must be a non-empty preset id or null')
-  }
-  return value
-}
-
-/** One decoded preset result. */
-interface AgentPresetValue {
-  readonly agentPreset: string | null
-}
-
-/** @param value - candidate result. */
-const parseResult = (value: unknown): AgentPresetValue => {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    throw new TypeError('agent preset result must be an object')
-  }
-  const agentPreset: unknown = Reflect.get(value, 'agentPreset')
-  if (agentPreset !== null && typeof agentPreset !== 'string') {
-    throw new TypeError('agentPreset must be a string or null')
-  }
-  return { agentPreset }
-}
-
-/** Strict Client codec carried by one parameter or result. Internal shape, verified against 0.2.2-rc.5. */
-interface StrictCodec<Value = unknown> {
-  readonly mode: 'strict'
-  readonly typeSymbol: string
-  readonly schema: { parse(value: unknown): Value }
-  create(): { parse(value: unknown): Value }
-}
-
-const strictCodec = <Value>(name: string, parse: (value: unknown) => Value): StrictCodec<Value> => ({
-  mode: 'strict',
-  typeSymbol: PACKAGE + '#' + name,
-  schema: { parse },
-  create: () => ({ parse }),
-})
-const jsonParameter = <Value>(name: string, parse: (value: unknown) => Value): JsonParameter<Value> => ({
-  name,
-  wire: name,
-  source: 'json',
-  codec: strictCodec(name, parse),
-})
-const resultCodec = strictCodec('WorkspaceAgentPreset', parseResult)
-
-/** One JSON-source parameter of a direct descriptor. Internal shape, verified against 0.2.2-rc.5. */
-interface JsonParameter<Value = unknown> {
-  readonly name: string
-  readonly wire: string
-  readonly source: 'json'
-  readonly codec: StrictCodec<Value>
-}
-
-/** One direct descriptor of the Host-for-Client contribution. Internal shape, verified against 0.2.2-rc.5. */
-interface RemoteDescriptor<Value = unknown> {
-  readonly id: string
-  readonly service: string
-  readonly namespace: string
-  readonly method: string
-  readonly invocation: { readonly kind: 'direct' }
-  readonly parameters: readonly JsonParameter[]
-  readonly result: StrictCodec<Value>
-}
-
-/** The contribution `ctx.remote.$mount` installs. Internal shape, verified against 0.2.2-rc.5. */
-interface RemoteContribution {
-  readonly package: string
-  readonly descriptors: readonly RemoteDescriptor[]
-}
-
-/** Host-for-Client contribution mounted in `apply`; mirrors the package's `./typert`. */
-const CONTRIBUTION: RemoteContribution = {
-  package: PACKAGE,
-  descriptors: [
-    {
-      id: PACKAGE + '#' + NAMESPACE + '/read',
-      service: NAMESPACE,
-      namespace: NAMESPACE,
-      method: 'read',
-      invocation: { kind: 'direct' },
-      parameters: [jsonParameter('workspaceId', parseWorkspaceId)],
-      result: resultCodec,
-    },
-    {
-      id: PACKAGE + '#' + NAMESPACE + '/write',
-      service: NAMESPACE,
-      namespace: NAMESPACE,
-      method: 'write',
-      invocation: { kind: 'direct' },
-      parameters: [
-        jsonParameter('workspaceId', parseWorkspaceId),
-        jsonParameter('agentPreset', parsePresetOrNull),
-      ],
-      result: resultCodec,
-    },
-  ],
-}
+const CONTRIBUTION = { package: TYPERT.package, descriptors: TYPERT.invocations }
 
 /** The mounted `remote.workspaceAgentPresets` service. Internal shape, verified against 0.2.2-rc.5. */
 interface WorkspaceAgentPresetsService {
-  read(workspaceId: string): Promise<RemoteResult<AgentPresetValue>>
-  write(workspaceId: string, agentPreset: string | null): Promise<RemoteResult<AgentPresetValue>>
+  read(workspaceId: string): Promise<RemoteResult<WorkspaceAgentPresetValue>>
+  write(workspaceId: string, field: PresetField, id: string | null): Promise<RemoteResult<WorkspaceAgentPresetValue>>
+}
+
+interface Choice { readonly id: string; readonly label: string }
+interface AcpSession {
+  getAgentRoster?(): { readonly profiles: readonly Choice[]; readonly defaultProfileId?: string }
 }
 
 /**
@@ -375,28 +299,28 @@ export function apply(ctx: Context): void {
     return api
   }
 
-  const defaults = new Map<string, string | null>()
-  const presetOf = async (workspaceId: string, { fresh = false }: { fresh?: boolean } = {}): Promise<string | null> => {
-    if (!fresh) {
-      const cached = defaults.get(workspaceId)
-      if (cached !== undefined) return cached
-    }
+  const defaults = new Map<string, WorkspaceAgentPresetValue>()
+  const defaultsOf = async (workspaceId: string, fresh = false) => {
+    const cached = defaults.get(workspaceId)
+    if (!fresh && cached) return cached
     const service = await namespace()
-    if (service === undefined) return null
+    if (service === undefined) return cached
     try {
       const result = await service.read(workspaceId)
       if (!result.ok) {
         warnOnce('read', result.error)
-        return defaults.get(workspaceId) ?? null
+        return cached
       }
-      const value = result.value.agentPreset
-      defaults.set(workspaceId, value)
-      return value
+      defaults.set(workspaceId, result.value)
+      return result.value
     } catch (error) {
       warnOnce('read', error)
-      return defaults.get(workspaceId) ?? null
+      return cached
     }
   }
+  ctx.provide('workspacePresetDefaults', {
+    getAcpProfileId: async (workspaceId: string) => (await defaultsOf(workspaceId))?.acpProfileId ?? null,
+  })
 
   const workspaceIdOfPath = (cwd: unknown): string | undefined => {
     if (typeof cwd !== 'string') return undefined
@@ -411,7 +335,7 @@ export function apply(ctx: Context): void {
     if (options.agentPreset !== undefined) return originalCreate.call(sessions, options)
     const workspaceId = options.workspaceId ?? workspaceIdOfPath(options.cwd)
     if (workspaceId === undefined) return originalCreate.call(sessions, options)
-    const preset = await presetOf(workspaceId)
+    const preset = (await defaultsOf(workspaceId))?.agentPreset ?? null
     if (preset === null) return originalCreate.call(sessions, options)
     try {
       return await originalCreate.call(sessions, { ...options, agentPreset: preset })
@@ -479,22 +403,38 @@ export function apply(ctx: Context): void {
     }
   }
 
-  const save = async (
+  const choices = (
     target: ContextMenuTargetMap['workspace'],
-    presetId: string | null,
-    label: string | undefined,
-    globalId: string | undefined,
-  ): Promise<void> => {
-    const service = await namespace()
-    if (service === undefined) throw new Error(t('menuUnavailable'))
-    const result = await service.write(target.workspaceId, presetId)
-    if (!result.ok) throw new Error(result.error?.message ?? t('noticeFailed'))
-    defaults.set(target.workspaceId, result.value.agentPreset)
-    await syncBlank(target, presetId, globalId)
-    ctx.contextMenus.notify(
-      presetId === null ? t('noticeGlobal') : t('noticeSaved', { preset: label ?? presetId }),
-      true,
-    )
+    field: PresetField,
+    items: readonly Choice[],
+    global: Choice | undefined,
+    current: string | null,
+  ): MenuAction[] => {
+    const native = field === 'agentPreset'
+    const save = async (choice: Choice | null) => {
+      const service = await namespace()
+      if (service === undefined) throw new Error(t('menuUnavailable'))
+      const id = choice?.id ?? null
+      const result = await service.write(target.workspaceId, field, id)
+      if (!result.ok) throw new Error(result.error?.message ?? t('noticeFailed'))
+      defaults.set(target.workspaceId, result.value)
+      if (native) await syncBlank(target, id, global?.id)
+      const preset = choice?.label ?? t('menuGlobalPlain')
+      ctx.contextMenus.notify(native
+        ? (choice ? t('noticeSaved', { preset }) : t('noticeGlobal'))
+        : t('noticeAcp', { preset }), true)
+    }
+    return [{
+      id: native ? 'global' : 'acp:global',
+      label: global ? t('menuGlobal', { preset: global.label }) : t('menuGlobalPlain'),
+      icon: { key: ICON_KEY }, disabled: current === null,
+      failureLabel: t('failure'), run: () => save(null),
+    }, ...items.map((item, index) => ({
+      id: (native ? 'preset:' : 'profile:') + item.id,
+      label: item.label + (current === item.id ? ' ✓' : ''),
+      icon: { key: ICON_KEY }, separatorBefore: index === 0,
+      failureLabel: t('failure'), run: () => save(item),
+    }))]
   }
 
   ctx.effect(() => ctx.contextMenus.register({
@@ -519,44 +459,34 @@ export function apply(ctx: Context): void {
         }
         presets = roster.value.presets
         if (signal.aborted) return []
-        await presetOf(target.workspaceId, { fresh: true })
+        await defaultsOf(target.workspaceId, true)
       } catch (error) {
         warnOnce('resolve', error)
         return unavailable(error instanceof Error ? error.message : String(error))
       }
       if (signal.aborted) return []
-      const current = defaults.get(target.workspaceId) ?? null
-      const known = presets.find(preset => preset.id === current)
-      const global = presets.find(preset => preset.isDefault)
+      const { agentPreset: current = null, acpProfileId = null } = defaults.get(target.workspaceId) ?? {}
+      const items = presets.map(preset => ({ ...preset, label: displayName(preset) ?? preset.id }))
+      const known = items.find(item => item.id === current)
+      const global = items.find(item => item.isDefault)
       if (current !== null && known === undefined) {
         warnOnce('missing:' + target.workspaceId, `preset "${current}" is no longer declared`)
       }
-      const currentName = current === null
-        ? t('menuGlobalPlain')
-        : (displayName(known) ?? current)
-      return [{
-        id: 'default',
-        label: t('menuTitle', { current: currentName }),
-        icon: { key: ICON_KEY },
-        children: [
-          {
-            id: 'global',
-            label: global === undefined ? t('menuGlobalPlain') : t('menuGlobal', { preset: displayName(global) }),
-            icon: { key: ICON_KEY },
-            ...(current === null ? { disabled: true } : {}),
-            failureLabel: t('failure'),
-            run: () => save(target, null, undefined, global?.id),
-          },
-          ...presets.map((preset, index) => ({
-            id: 'preset:' + preset.id,
-            label: (displayName(preset) ?? preset.id) + (current === preset.id ? ' ✓' : ''),
-            icon: { key: ICON_KEY },
-            ...(index === 0 ? { separatorBefore: true } : {}),
-            failureLabel: t('failure'),
-            run: () => save(target, preset.id, displayName(preset), global?.id),
-          })),
-        ],
-      }]
+      const currentName = known?.label ?? current ?? t('menuGlobalPlain')
+      const native = choices(target, 'agentPreset', items, global, current)
+      const menu = { id: 'default', label: t('menuTitle'), icon: { key: ICON_KEY } }
+      const acp = (ctx.get('acpActiveSession') as AcpSession | undefined)?.getAgentRoster?.()
+      if (!acp?.profiles.length) return [{ ...menu, label: `${menu.label} · ${currentName}`, children: native }]
+
+      // DSH renders one submenu level. Group both sets of actions in that panel.
+      const agent = acp.profiles.find(item => item.id === acpProfileId)
+      const fallback = acp.profiles.find(item => item.id === acp.defaultProfileId) ?? acp.profiles[0]
+      return [{ ...menu, children: [
+        { id: 'dsh', label: `${t('menuDsh')} · ${currentName}`, disabled: true },
+        ...native,
+        { id: 'acp', label: `${t('menuAcp')} · ${agent?.label ?? t('menuGlobalPlain')}`, disabled: true, separatorBefore: true },
+        ...choices(target, 'acpProfileId', acp.profiles, fallback, acpProfileId),
+      ] }]
     },
   }), `${NS}: workspace menu`)
 }

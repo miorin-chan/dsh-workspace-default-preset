@@ -32,7 +32,7 @@ const DISPLAY_DICTIONARY = {
  * A minimal Client host: recorded effects, a locale service, a mounted Remote
  * namespace, the Session and Workspace services, and a context menu registry.
  */
-function fakeContext({ stored = 'human-tone', roster = PRESETS, display = true } = {}) {
+function fakeContext({ stored = 'human-tone', roster = PRESETS, display = true, acpProfileId = null } = {}) {
   const menus = []
   const notices = []
   const created = []
@@ -56,15 +56,16 @@ function fakeContext({ stored = 'human-tone', roster = PRESETS, display = true }
   }
   sessions.create = sessions.create.bind(sessions)
 
+  const defaults = { agentPreset: stored, acpProfileId }
   const api = {
     async read(workspaceId) {
       reads.push(workspaceId)
-      return { ok: true, value: { agentPreset: stored } }
+      return { ok: true, value: { ...defaults } }
     },
-    async write(workspaceId, agentPreset) {
-      writes.push({ workspaceId, agentPreset })
-      stored = agentPreset
-      return { ok: true, value: { agentPreset } }
+    async write(workspaceId, field, id) {
+      writes.push({ workspaceId, [field]: id })
+      defaults[field] = id
+      return { ok: true, value: { ...defaults } }
     },
   }
 
@@ -230,6 +231,38 @@ test('workspace menu lists presets and writes the chosen default', async () => {
   assert.deepEqual(ctx.selected.at(-1), { sessionId: 'blank-1', agentPreset: 'standard' })
   const cleared = await contribution.resolve(workspaceTarget, new AbortController().signal)
   assert.equal(cleared[0].label, 'Default · Global default')
+  await unmount(ctx)
+})
+
+test('ACP shares the workspace cache but only DSH changes select a native preset', async () => {
+  const ctx = fakeContext({ acpProfileId: 'gone' })
+  await mount(ctx)
+  const menu = async () => (await menuContribution(ctx).resolve(workspaceTarget, new AbortController().signal))[0]
+  const { getAcpProfileId } = ctx.get('workspacePresetDefaults')
+  ctx.provide('acpActiveSession', { getAgentRoster: () => ({
+    profiles: [{ id: 'one', label: 'One' }, { id: 'two', label: 'Two' }], defaultProfileId: 'two',
+  }) })
+  const group = await menu()
+  assert.equal(group.label, 'Default')
+  assert.deepEqual(group.children.filter(item => item.disabled).map(item => item.label), [
+    'DSH presets · Human tone', 'ACP agents · Global default',
+  ])
+  assert.equal(await getAcpProfileId('ws-1'), 'gone')
+  assert.equal(group.children.find(item => item.id === 'acp:global').label, 'Use global default (Two)')
+  await group.children.find(item => item.label === 'One').run()
+  assert.equal(await getAcpProfileId('ws-1'), 'one')
+  assert.equal(ctx.reads.length, 1)
+  assert.deepEqual(ctx.writes, [{ workspaceId: 'ws-1', acpProfileId: 'one' }])
+  assert.deepEqual(ctx.selected, [])
+  const updated = await menu()
+  assert.ok(updated.children.some(item => item.label === 'One ✓'))
+  await updated.children.find(item => item.id === 'preset:chat').run()
+  assert.equal(await getAcpProfileId('ws-1'), 'one')
+  await updated.children.find(item => item.id === 'acp:global').run()
+  assert.equal(await getAcpProfileId('ws-1'), null)
+  assert.deepEqual(ctx.selected, [{ sessionId: 'blank-1', agentPreset: 'chat' }])
+  ctx.removeService('acpActiveSession')
+  assert.equal((await menu()).label, 'Default · Chat mode')
   await unmount(ctx)
 })
 

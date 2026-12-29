@@ -2,15 +2,19 @@
 
 [简体中文](README.zh.md)
 
-Set a default Agent preset per Workspace: right-click a Workspace in the sidebar, choose **Default**,
-and pick a preset or **Use global default**.
+Right-click a workspace in the sidebar and open **Default** to choose a preset.
+When `@miorin/dsh-acp-agents` provides enabled agents, the menu groups **DSH presets** and **ACP agents** separately.
+Choose **Use global default** in either group to clear only that override.
 
-- Saves `<workspace>/.dsh/agent-preset.json`;
-  precedence is explicit Session preset > Workspace default > global default (applies
-  to Web Client new sessions and unrecorded Workspace sessions, such as handed-over or imported conversations;
-  schedules and subagents keep their own presets).
-- The file is cached per Workspace (reopen the menu or reload DSH after editing manually);
-  missing preset IDs fall back to the global default with one warning.
+New sessions start in DSH.
+The first switch to ACP picks the workspace agent, then the global ACP default, then the first enabled agent.
+A manual choice lasts only for that New Session page.
+
+- Both settings live in `<workspace>/.dsh/agent-preset.json`.
+  Reopen the menu or reload DSH after manual edits.
+- DSH uses an explicit session preset first, then the workspace default, then the global default.
+  This also applies to imported or handed-over sessions without a recorded preset.
+  Schedules and subagents keep their own presets.
 - Install `@miorin/dsh-workspace-default-preset` to use the plugin.
 - Local install: run `pnpm install --frozen-lockfile` in this directory and select it in **Plugins → Add plugin**
   (or via `plugin_manager`).

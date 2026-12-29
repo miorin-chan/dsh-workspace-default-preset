@@ -37,39 +37,33 @@ test('normalizes preset ids without accepting unusable values', () => {
 })
 
 test('parses strict documents and ignores malformed ones', () => {
-  assert.equal(parsePresetDocument('{"agentPreset":"standard"}'), 'standard')
-  assert.equal(parsePresetDocument('{"agentPreset":"  "}'), null)
-  assert.equal(parsePresetDocument('{"agentPreset":42}'), null)
-  assert.equal(parsePresetDocument('{"other":"standard"}'), null)
-  assert.equal(parsePresetDocument('[]'), null)
-  assert.equal(parsePresetDocument('null'), null)
-  assert.equal(parsePresetDocument('{'), null)
-  assert.equal(parsePresetDocument('{"agentPreset":"standard","extra":true}'), 'standard')
+  assert.deepEqual(parsePresetDocument('{"agentPreset":"standard","extra":true}'), { agentPreset: 'standard', acpProfileId: null })
+  assert.deepEqual(parsePresetDocument('{"agentPreset":42,"acpProfileId":"one"}'), { agentPreset: null, acpProfileId: 'one' })
+  for (const text of ['{"agentPreset":"  "}', '{"other":"standard"}', '[]', 'null', '{']) {
+    assert.deepEqual(parsePresetDocument(text), { agentPreset: null, acpProfileId: null })
+  }
 })
 
 test('stores the document under the workspace .dsh directory', async () => {
   const workspace = await temporaryRoot()
   assert.equal(presetDocumentPath(workspace), join(workspace, PRESET_RELATIVE_PATH))
-  assert.equal(await readWorkspacePreset(workspace), null)
-
-  assert.equal(await writeWorkspacePreset(workspace, 'standard'), 'standard')
-  assert.equal(await readWorkspacePreset(workspace), 'standard')
-  assert.equal(JSON.parse(await readFile(presetDocumentPath(workspace), 'utf8')).agentPreset, 'standard')
-
-  assert.equal(await writeWorkspacePreset(workspace, 'human-tone'), 'human-tone')
-  assert.equal(await readWorkspacePreset(workspace), 'human-tone')
-
-  assert.equal(await writeWorkspacePreset(workspace, null), null)
-  assert.equal(await readWorkspacePreset(workspace), null)
-  // Clearing an absent document is a no-op, not a failure.
-  assert.equal(await writeWorkspacePreset(workspace, null), null)
+  const document = async () => JSON.parse(await readFile(presetDocumentPath(workspace), 'utf8'))
+  await writeWorkspacePreset(workspace, 'standard')
+  assert.deepEqual(await document(), { agentPreset: 'standard' })
+  await writeWorkspacePreset(workspace, 'one', 'acpProfileId')
+  assert.deepEqual(await document(), { agentPreset: 'standard', acpProfileId: 'one' })
+  await writeWorkspacePreset(workspace, null)
+  assert.deepEqual(await document(), { acpProfileId: 'one' })
+  await writeWorkspacePreset(workspace, null, 'acpProfileId')
+  await assert.rejects(document(), { code: 'ENOENT' })
+  await writeWorkspacePreset(workspace, null)
 })
 
 test('a malformed workspace document reads as no workspace default', async () => {
   const workspace = await temporaryRoot()
   await mkdir(join(workspace, '.dsh'), { recursive: true })
   await writeFile(presetDocumentPath(workspace), '{not json', 'utf8')
-  assert.equal(await readWorkspacePreset(workspace), null)
+  assert.deepEqual(await readWorkspacePreset(workspace), { agentPreset: null, acpProfileId: null })
 })
 
 test('the service resolves workspace ids through the registry', async () => {
@@ -96,13 +90,15 @@ test('the service resolves workspace ids through the registry', async () => {
   assert.equal(service.typertRemote.namespace, 'workspaceAgentPresets')
   assert.equal(service.typertRemote.service, service)
 
-  assert.deepEqual(await service.read('ws-1'), { agentPreset: null })
-  assert.deepEqual(await service.write('ws-1', 'human-tone'), { agentPreset: 'human-tone' })
-  assert.deepEqual(await service.read('ws-1'), { agentPreset: 'human-tone' })
-  assert.deepEqual(await service.write('ws-1', null), { agentPreset: null })
+  assert.deepEqual(await service.read('ws-1'), { agentPreset: null, acpProfileId: null })
+  await Promise.all([service.write('ws-1', 'agentPreset', 'human-tone'), service.write('ws-1', 'acpProfileId', 'one')])
+  assert.deepEqual(await service.read('ws-1'), { agentPreset: 'human-tone', acpProfileId: 'one' })
+  assert.deepEqual(await service.write('ws-1', 'acpProfileId', null), { agentPreset: 'human-tone', acpProfileId: null })
 
   await assert.rejects(service.read('missing'), /unknown workspace/)
-  await assert.rejects(service.write('ws-1', 'ghost'), /unknown agent preset/)
-  await assert.rejects(service.write('ws-1', '   '), /agentPreset/)
+  await assert.rejects(service.write('ws-1', 'agentPreset', 'ghost'), /unknown agent preset/)
+  await assert.rejects(service.write('ws-1', 'agentPreset', '   '), /agentPreset/)
+  await assert.rejects(service.write('ws-1', 'acpProfileId', 'bad\nid'), /acpProfileId/)
+  assert.deepEqual(await service.read('ws-1'), { agentPreset: 'human-tone', acpProfileId: null })
   await assert.rejects(service.read(''), /workspaceId/)
 })
