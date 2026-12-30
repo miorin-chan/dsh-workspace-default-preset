@@ -13,7 +13,8 @@ A manual choice lasts only for that New Session page.
 - Both settings live in `<workspace>/.dsh/agent-preset.json`.
   Reopen the menu or reload DSH after manual edits.
 - DSH uses an explicit session preset first, then the workspace default, then the global default.
-  This also applies to imported or handed-over sessions without a recorded preset.
+  Imported or handed-over sessions inherit the workspace default only before their first turn
+  and only if they have no recorded preset.
   Schedules and subagents keep their own presets.
 - Install `@miorin/dsh-workspace-default-preset` to use the plugin.
 - Local install: run `pnpm install --frozen-lockfile` in this directory and select it in **Plugins → Add plugin**

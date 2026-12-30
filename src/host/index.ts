@@ -10,6 +10,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import type {} from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-typert-registry'
@@ -17,7 +18,7 @@ import type {} from '@deepseek-ai/dsh-workspace'
 import { TYPERT } from '../lib/typert.js'
 import { attachUnrecordedSessionPreset, createWorkspaceAgentPresetService } from '../lib/service.js'
 
-export const inject = ['workspaceRegistry']
+export const inject = ['workspaceRegistry', 'agents']
 
 /**
  * Mount the Workspace preset service and its wire contract.

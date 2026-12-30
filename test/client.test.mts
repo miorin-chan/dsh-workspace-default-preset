@@ -13,7 +13,7 @@ const { plugin } = loadClientBundle(new URL('../client.js', import.meta.url), {
 const PRESETS = [
   { id: 'standard', isDefault: true },
   { id: 'human-tone', name: 'Human tone', isDefault: false },
-  { id: 'cordis' },
+  { id: 'ptc' },
   { id: 'chat' },
 ]
 
@@ -21,9 +21,8 @@ const PRESETS = [
 const DISPLAY_DICTIONARY = {
   en: {
     presetStandardName: 'Standard mode',
-    presetPtcName: 'PTC mode',
+    presetAgentName: 'Agent Mode',
     presetMinimalName: 'Minimal mode',
-    presetCordisName: 'Creator mode',
     presetChatName: 'Chat mode',
   },
 }
@@ -202,7 +201,7 @@ test('workspace menu lists presets and writes the chosen default', async () => {
   assert.equal(parent.label, 'Default · Global default')
   assert.equal(parent.children.length, PRESETS.length + 1)
   assert.equal(parent.children[0].label, 'Use global default (Standard mode)')
-  assert.equal(parent.children.find(child => child.id === 'preset:cordis').label, 'Creator mode')
+  assert.equal(parent.children.find(child => child.id === 'preset:ptc').label, 'Agent Mode')
   assert.equal(parent.children.find(child => child.id === 'preset:chat').label, 'Chat mode')
   assert.equal(parent.children[0].disabled, true, 'the global action is disabled while no workspace default is set')
   for (const child of parent.children) {
@@ -267,11 +266,11 @@ test('ACP shares the workspace cache but only DSH changes select a native preset
 })
 
 test('leaves preset ids when the display dictionary is unavailable', async () => {
-  const ctx = fakeContext({ stored: 'cordis', display: false })
+  const ctx = fakeContext({ stored: 'ptc', display: false })
   await mount(ctx)
   const actions = await menuContribution(ctx).resolve(workspaceTarget, new AbortController().signal)
-  assert.equal(actions[0].label, 'Default · cordis')
-  assert.equal(actions[0].children.find(child => child.id === 'preset:cordis').label, 'cordis ✓')
+  assert.equal(actions[0].label, 'Default · ptc')
+  assert.equal(actions[0].children.find(child => child.id === 'preset:ptc').label, 'ptc ✓')
   await unmount(ctx)
 })
 

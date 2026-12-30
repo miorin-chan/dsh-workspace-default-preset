@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 
+import type { TurnBoundaryProjection } from '@deepseek-ai/dsh-agent/types'
 import type { AgentPresetRegistry } from '@deepseek-ai/dsh-agent-preset-registry'
 import type { Session, SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
 import type { EnvironmentId, Workspace, WorkspaceId } from '@deepseek-ai/dsh-workspace'
@@ -17,7 +18,7 @@ type SessionFixture = {
   readonly events: string[]
   append: (type: string) => void
 }
-type PresetsFixture = Pick<AgentPresetRegistry, 'presetForSession' | 'composedPreset' | 'recompose'>
+type PresetsFixture = Pick<AgentPresetRegistry, 'presetForSession' | 'composedPreset' | 'mount'>
 
 // Compile-time anchor ensuring fixture shapes stay aligned with upstream types.
 type _AssertSessionHeader = SessionHeader extends SessionFixture['header'] ? true : never
@@ -40,15 +41,16 @@ interface HostHarnessOptions {
   workspaces: readonly WorkspaceFixture[]
   directories: ReadonlyMap<string, string>
   recordedPreset?: string | null
+  lastTurn?: TurnBoundaryProjection['lastTurn']
   currentPreset?: string | undefined
-  recomposeError?: Error | undefined
+  mountError?: Error | undefined
   providePresets?: boolean
 }
 
 function createHostHarness(options: HostHarnessOptions) {
   const listeners = new Map<string, Array<(payload: unknown) => unknown>>()
   const effects: Array<() => unknown> = []
-  const recomposed: Array<{ ctx: unknown, preset: string }> = []
+  const mounted: Array<{ ctx: unknown, preset: string }> = []
   const warnings: unknown[][] = []
   const provided = new Map<string, unknown>()
   const providePresets = options.providePresets ?? true
@@ -60,14 +62,16 @@ function createHostHarness(options: HostHarnessOptions) {
     composedPreset() {
       return options.currentPreset
     },
-    async recompose(agentCtx, id) {
-      if (options.recomposeError !== undefined) throw options.recomposeError
-      recomposed.push({ ctx: agentCtx, preset: id })
+    async mount(agentCtx, id) {
+      assert.ok(id)
+      if (options.mountError !== undefined) throw options.mountError
+      mounted.push({ ctx: agentCtx, preset: id })
       return { id }
     },
   }
 
   const ctx = {
+    agents: { turnBoundaryOf: () => ({ lastTurn: options.lastTurn ?? 0 }) },
     workspaceRegistry: {
       list: () => options.workspaces,
       get: (id: string) => options.workspaces.find(item => item.id === id),
@@ -143,7 +147,7 @@ function createHostHarness(options: HostHarnessOptions) {
     ctx,
     listeners,
     effects,
-    recomposed,
+    mounted,
     warnings,
     provided,
     emitCreated,
@@ -182,7 +186,7 @@ test('composes an unrecorded root session matched by sessionIds without logging 
   const session = harness.createSession({})
   await harness.emitCreated({ id: 'sess-1' as SessionId, ctx: agentCtx, session })
 
-  assert.deepEqual(harness.recomposed, [{ ctx: agentCtx, preset: 'human-tone' }])
+  assert.deepEqual(harness.mounted, [{ ctx: agentCtx, preset: 'human-tone' }])
   assert.deepEqual(session.events, [])
   assert.equal(harness.warnings.length, 0)
 })
@@ -201,7 +205,7 @@ test('falls back to a unique header.cwd match when sessionIds does not include t
   const session = harness.createSession({ cwd: workspaceDir })
   await harness.emitCreated({ id: 'sess-new' as SessionId, ctx: agentCtx, session })
 
-  assert.deepEqual(harness.recomposed, [{ ctx: agentCtx, preset: 'human-tone' }])
+  assert.deepEqual(harness.mounted, [{ ctx: agentCtx, preset: 'human-tone' }])
   assert.deepEqual(session.events, [])
 })
 
@@ -225,7 +229,18 @@ test('skips ambiguous header.cwd matches shared by multiple workspaces', async (
   apply(harness.ctx as never)
   await harness.emitCreated({ id: 'sess-ambig' as SessionId, ctx: {}, session: harness.createSession({ cwd: sharedDir }) })
 
-  assert.deepEqual(harness.recomposed, [])
+  assert.deepEqual(harness.mounted, [])
+})
+
+test('leaves resumed sessions with prior turns untouched even without a recorded preset', async () => {
+  const workspaceDir = await temporaryRoot()
+  await writeWorkspacePreset(workspaceDir, 'human-tone')
+  const harness = singleWorkspaceHarness(workspaceDir, { lastTurn: 1, sessionIds: ['sess-1'] })
+  apply(harness.ctx as never)
+  const session = harness.createSession()
+  await harness.emitCreated({ id: 'sess-1' as SessionId, ctx: {}, session })
+  assert.deepEqual(harness.mounted, [])
+  assert.deepEqual(session.events, [])
 })
 
 test('skips sessions that already record a preset, subagent sessions, missing agentPresets, and matching compositions', async () => {
@@ -239,7 +254,7 @@ test('skips sessions that already record a preset, subagent sessions, missing ag
   })
   apply(recorded.ctx as never)
   await recorded.emitCreated({ id: 'sess-1' as SessionId, ctx: {}, session: recorded.createSession({}) })
-  assert.deepEqual(recorded.recomposed, [])
+  assert.deepEqual(recorded.mounted, [])
 
   const subagent = singleWorkspaceHarness(workspaceDir, {
     sessionIds: ['sess-sub'],
@@ -248,7 +263,7 @@ test('skips sessions that already record a preset, subagent sessions, missing ag
   })
   apply(subagent.ctx as never)
   await subagent.emitCreated({ id: 'sess-sub' as SessionId, ctx: {}, session: subagent.createSession({ origin: 'subagent' }) })
-  assert.deepEqual(subagent.recomposed, [])
+  assert.deepEqual(subagent.mounted, [])
 
   const noRegistry = singleWorkspaceHarness(workspaceDir, {
     sessionIds: ['sess-1'],
@@ -256,7 +271,7 @@ test('skips sessions that already record a preset, subagent sessions, missing ag
   })
   apply(noRegistry.ctx as never)
   await noRegistry.emitCreated({ id: 'sess-1' as SessionId, ctx: {}, session: noRegistry.createSession({}) })
-  assert.deepEqual(noRegistry.recomposed, [])
+  assert.deepEqual(noRegistry.mounted, [])
 
   const alreadyComposed = singleWorkspaceHarness(workspaceDir, {
     sessionIds: ['sess-1'],
@@ -265,10 +280,10 @@ test('skips sessions that already record a preset, subagent sessions, missing ag
   })
   apply(alreadyComposed.ctx as never)
   await alreadyComposed.emitCreated({ id: 'sess-1' as SessionId, ctx: {}, session: alreadyComposed.createSession({}) })
-  assert.deepEqual(alreadyComposed.recomposed, [])
+  assert.deepEqual(alreadyComposed.mounted, [])
 })
 
-test('degrades cleanly on missing or invalid preset files and on recompose failures', async () => {
+test('degrades cleanly on missing or invalid preset files and on mount failures', async () => {
   const missingDir = await temporaryRoot()
   const missing = singleWorkspaceHarness(missingDir, {
     sessionIds: ['sess-1'],
@@ -276,7 +291,7 @@ test('degrades cleanly on missing or invalid preset files and on recompose failu
   })
   apply(missing.ctx as never)
   await missing.emitCreated({ id: 'sess-1' as SessionId, ctx: {}, session: missing.createSession({}) })
-  assert.deepEqual(missing.recomposed, [])
+  assert.deepEqual(missing.mounted, [])
   assert.equal(missing.warnings.length, 0)
 
   const invalidDir = await temporaryRoot()
@@ -288,7 +303,7 @@ test('degrades cleanly on missing or invalid preset files and on recompose failu
   })
   apply(invalid.ctx as never)
   await invalid.emitCreated({ id: 'sess-1' as SessionId, ctx: {}, session: invalid.createSession({}) })
-  assert.deepEqual(invalid.recomposed, [])
+  assert.deepEqual(invalid.mounted, [])
   assert.equal(invalid.warnings.length, 0)
 
   const failingDir = await temporaryRoot()
@@ -298,11 +313,11 @@ test('degrades cleanly on missing or invalid preset files and on recompose failu
     const failing = singleWorkspaceHarness(failingDir, {
       sessionIds: ['sess-1'],
       recordedPreset: null,
-      recomposeError: error,
+      mountError: error,
     })
     apply(failing.ctx as never)
     await failing.emitCreated({ id: 'sess-1' as SessionId, ctx: {}, session: failing.createSession({}) })
-    assert.deepEqual(failing.recomposed, [])
+    assert.deepEqual(failing.mounted, [])
     assert.equal(failing.warnings.length, 1)
     assert.equal(failing.warnings[0]?.[1], 'ghost')
     assert.equal(failing.warnings[0]?.[2], error)
@@ -333,5 +348,5 @@ test('unregisters the agent/created listener when disposed', async () => {
   assert.equal(harness.listeners.get('agent/created')?.length, 0)
 
   await harness.emitCreated({ id: 'sess-1' as SessionId, ctx: {}, session: harness.createSession({}) })
-  assert.deepEqual(harness.recomposed, [])
+  assert.deepEqual(harness.mounted, [])
 })

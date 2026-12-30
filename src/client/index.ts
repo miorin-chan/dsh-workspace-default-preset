@@ -37,7 +37,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import type { AgentPresetRoster } from '@deepseek-ai/dsh-agent-preset-registry/types'
+import type { AgentPresetRoster, BuiltInPresetCopyKey } from '@deepseek-ai/dsh-agent-preset-registry/types'
 import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type { ContextMenuTargetMap, MenuAction } from '@deepseek-ai/dsh-client-ui-context-menu/client'
@@ -357,17 +357,16 @@ export function apply(ctx: Context): void {
    * publish no name and take the product dictionary, custom presets keep
    * the name they published, and an unavailable dictionary leaves the id.
    */
-  const BUILT_IN_NAME_KEYS: Readonly<Record<string, string | undefined>> = {
+  const BUILT_IN_NAME_KEYS: Readonly<Partial<Record<string, Extract<BuiltInPresetCopyKey, `${string}Name`>>>> = {
     standard: 'presetStandardName',
-    ptc: 'presetPtcName',
+    ptc: 'presetAgentName',
     minimal: 'presetMinimalName',
-    cordis: 'presetCordisName',
     chat: 'presetChatName',
   }
   const displayName = (preset: PresetRow | undefined): string | undefined => {
     if (preset === undefined) return undefined
     if (preset.name !== undefined) return preset.name
-    const key = BUILT_IN_NAME_KEYS[preset.id]
+    const key = Object.hasOwn(BUILT_IN_NAME_KEYS, preset.id) ? BUILT_IN_NAME_KEYS[preset.id] : undefined
     const localized: string | undefined = key === undefined ? undefined : displayT?.(key)
     return localized === undefined || localized === key ? preset.id : localized
   }

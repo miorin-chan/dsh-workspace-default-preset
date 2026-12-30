@@ -17,21 +17,20 @@ Web Client 新会话流程本身将 `agentPreset` 作为可选参数传给 Host�
 调用 `agentPresets.select` 同步组合。
 定时任务、子 Agent 与 CLI 路径不经过 Client 的 `sessions.create`。
 
-对于绕过 Client `sessions.create`、
-直接在 Host 激活且尚未记录预设的根工作区会话（如导入或交接后尚未进入首个原生回合的会话），
+对于绕过 Client `sessions.create`、直接在 Host 激活且尚未记录预设的根工作区会话，
 Host 侧在 `src/lib/service.ts` 导出 `attachUnrecordedSessionPreset(ctx)`，
 由 `src/host/index.ts` 的 `apply(ctx)` 在串行事件 `agent/created` 上挂载监听：
 
-1. `agent.session.header.origin === 'subagent'`、
-   缺少 `agentPresets` 服务或 `presets.presetForSession(agent.session) !== null` 时直接返回，
-   不改动子 Agent 与已记录预设的会话。
+1. 跳过子 Agent、缺少 `agentPresets` 服务或 `presets.presetForSession(agent.session) !== null` 的会话。
+   即使没有预设记录，只要 `ctx.agents.turnBoundaryOf(agent.session).lastTurn !== 0`，也保留已有组合。
 2. 从 `ctx.workspaceRegistry.list()` 先按 `item.sessionIds.includes(agent.id)` 匹配工作区；
    未命中且 `header.cwd` 非空时，
    仅当唯一工作区的 `environments.mainDirectory(defaultEnvironmentId)` 等于 `header.cwd` 才回退匹配。
 3. 通过 `readWorkspacePreset` 读取 `<workspace>/.dsh/agent-preset.json`；
    配置缺失或已等于 `presets.composedPreset(agent.ctx)` 时返回。
-4. 调用 `presets.recompose(agent.ctx, desired)` 而不追加 `agent-preset/selected`，保持冷打开会话日志整洁；
-   若重组合失败，记录警告并静默回退到全局默认，不阻塞 `agents.resume` 等激活流程。
+4. 用 `presets.mount(agent.ctx, desired)` 挂载工作区默认预设。
+   冷打开时不追加 `agent-preset/selected`，首轮执行时由宿主记录实际预设。
+   挂载失败则记录警告并沿用全局默认，不阻塞 `agents.resume` 等激活流程。
 
 ## 可选的 ACP 智能体
 

@@ -87,11 +87,9 @@ export function createWorkspaceAgentPresetService(ctx: Context): WorkspaceAgentP
 /**
  * Compose unrecorded root Workspace Sessions under their Workspace default preset.
  *
- * Runs on the serial `agent/created` event so imported or handed-over Sessions
- * activated on the Host before their first native turn run with the Workspace
- * default without appending `agent-preset/selected`. Sessions that already
- * record a preset and subagent Sessions stay untouched; missing or unusable
- * defaults log a warning and fall back silently to the global default.
+ * Bind only before the first turn on the serial `agent/created` event. A
+ * resumed Session may already have turns even if no preset was recorded.
+ * Mounting leaves `agent-preset/selected` to the Host when execution starts.
  * @param ctx - Host plugin context carrying the Workspace registry.
  * @returns the event listener disposer.
  */
@@ -101,6 +99,7 @@ export function attachUnrecordedSessionPreset(ctx: Context): () => boolean {
     const presets: AgentPresetRegistry | undefined = ctx.get('agentPresets')
     if (presets === undefined) return undefined
     if (presets.presetForSession(agent.session) !== null) return undefined
+    if (ctx.agents.turnBoundaryOf(agent.session).lastTurn !== 0) return undefined
 
     const workspaces = ctx.workspaceRegistry.list()
     let workspace = workspaces.find(item => item.sessionIds.includes(agent.id))
@@ -116,7 +115,7 @@ export function attachUnrecordedSessionPreset(ctx: Context): () => boolean {
     if (presets.composedPreset(agent.ctx) === desired) return undefined
 
     try {
-      await presets.recompose(agent.ctx, desired)
+      await presets.mount(agent.ctx, desired)
     } catch (error) {
       ctx.logger?.warn?.('workspace-agent-preset: failed to apply workspace default "%s": %s', desired, error)
     }
