@@ -20,7 +20,7 @@ const PRESETS = [
 /** Copy `ui-agent-preset` publishes for shipped presets, keyed as its namespace. */
 const DISPLAY_DICTIONARY = {
   en: {
-    presetStandardName: 'Standard mode',
+    presetStandardName: 'Legacy mode',
     presetAgentName: 'Agent Mode',
     presetMinimalName: 'Minimal mode',
     presetChatName: 'Chat mode',
@@ -200,7 +200,7 @@ test('workspace menu lists presets and writes the chosen default', async () => {
   const [parent] = actions
   assert.equal(parent.label, 'Default · Global default')
   assert.equal(parent.children.length, PRESETS.length + 1)
-  assert.equal(parent.children[0].label, 'Use global default (Standard mode)')
+  assert.equal(parent.children[0].label, 'Use global default (Legacy mode)')
   assert.equal(parent.children.find(child => child.id === 'preset:ptc').label, 'Agent Mode')
   assert.equal(parent.children.find(child => child.id === 'preset:chat').label, 'Chat mode')
   assert.equal(parent.children[0].disabled, true, 'the global action is disabled while no workspace default is set')

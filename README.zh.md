@@ -28,6 +28,6 @@
 **默认预设列表**
 
 <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png"> <img
-width="177" alt="工作区默认预设列表勾选「发布审阅」" src="docs/assets/screenshots/main-light.png"> </picture>
+width="187" alt="工作区默认预设列表勾选「发布审阅」" src="docs/assets/screenshots/main-light.png"> </picture>
 
 [项目文档](docs/README.md)

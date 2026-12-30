@@ -14,7 +14,7 @@ function stage({ locale, pick }: SceneContext) {
     action: byLabel(pick(`工作区“${workspaceName(locale)}”的操作`, `Workspace actions for ${workspaceName(locale)}`)),
     menu: `(${choice})?.closest('[role="menu"]')`,
     submenu: `(${selected})?.closest('[role="menu"]')`,
-    newTaskPreset: bySel(`button[title="${pick('选择新任务使用的 Agent 预设', 'Choose the agent preset for your new task')}"]`),
+    newTaskPreset: bySel(`button[title="${pick('选择新任务的会话模式', 'Choose a mode for your new task')}"]`),
   }
 }
 
@@ -63,7 +63,7 @@ const pilot: Pilot = {
           const checked = items.filter(text => text.endsWith('✓'))
           const global = items.find(text => text.startsWith(${JSON.stringify(pick('使用全局默认', 'Use global default'))}))
           const newTaskPreset = (${newTaskPreset})?.innerText.trim()
-          if (checked.length !== 1 || checked[0] !== ${JSON.stringify(`${demoPreset.name} ✓`)} || !global?.includes(${JSON.stringify(pick('标准模式', 'Standard mode'))})
+          if (checked.length !== 1 || checked[0] !== ${JSON.stringify(`${demoPreset.name} ✓`)} || !global?.includes(${JSON.stringify(pick('智能体模式', 'Agent Mode'))})
             || newTaskPreset !== ${JSON.stringify(demoPreset.name)}) return false
           return { preset: parent.innerText.trim(), newTaskPreset, global, checked: checked[0], items }
         })()`)

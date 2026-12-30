@@ -31,7 +31,7 @@ The screenshots show the Chinese interface.
 
 **Preset picker**
 
-<picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png"> <img width="177"
+<picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png"> <img width="187"
 alt="Workspace default preset picker with Release Review checked" src="docs/assets/screenshots/main-light.png">
 </picture>
 
