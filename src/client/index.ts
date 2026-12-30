@@ -271,13 +271,17 @@ const presetErrorCode = (error: unknown): string | undefined => {
 type PresetRow = AgentPresetRoster['presets'][number]
 
 /** Services this module needs before `apply` runs. */
-export const inject = ['locale', 'contextMenus', 'slots', 'remote', 'remote:agentPresets', 'sessions', 'workspaces']
+export const inject = [
+  'locale', 'contextMenus', 'slots', 'remote', 'remote:agentPresets', 'sessions', 'workspaces',
+] satisfies (keyof Context)[]
+
+type PluginContext = Pick<Context, (typeof inject)[number] | 'effect' | 'get' | 'provide'>
 
 /**
  * Inject the Workspace default into `sessions.create` and add the Workspace
  * menu. Registration and cleanup stay inside `ctx.effect`.
  */
-export function apply(ctx: Context): void {
+export function apply(ctx: PluginContext): void {
   ctx.effect(() => ctx.locale.register(NS, LABELS), `${NS}: locale`)
   const t = ctx.locale.bind(NS)
   /** Display copy owned by ui-agent-preset; absent when that plugin is off. */
@@ -354,7 +358,7 @@ export function apply(ctx: Context): void {
     return items.find(item => item.path === cwd)?.workspaceId
   }
 
-  const sessions = requireService(ctx.get('sessions'), 'sessions')
+  const sessions = requireService(ctx.get('sessions' satisfies keyof PluginContext), 'sessions')
   const originalCreate = sessions.create
   type CreateOptions = NonNullable<Parameters<ISessions['create']>[0]>
   const patchedCreate = async (options: CreateOptions = {}) => {

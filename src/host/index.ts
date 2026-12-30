@@ -18,18 +18,20 @@ import type {} from '@deepseek-ai/dsh-workspace'
 import { TYPERT } from '../lib/typert.js'
 import { attachUnrecordedSessionPreset, createWorkspaceAgentPresetService } from '../lib/service.js'
 
-export const inject = ['workspaceRegistry', 'agents']
+export const inject = ['workspaceRegistry', 'agents'] satisfies (keyof Context)[]
+
+type PluginContext = Pick<Context, (typeof inject)[number] | 'effect' | 'get' | 'inject' | 'logger' | 'on' | 'provide'>
 
 /**
  * Mount the Workspace preset service and its wire contract.
  * @param ctx - Host plugin context.
  */
-export function apply(ctx: Context): void {
+export function apply(ctx: PluginContext): void {
   ctx.effect(
     () => ctx.provide('workspaceAgentPresets', createWorkspaceAgentPresetService(ctx)),
     'workspace-agent-preset: service',
   )
-  ctx.inject(['typert'], (child) => {
+  ctx.inject(['typert'], (child: Pick<Context, 'typert' | 'effect'>) => {
     child.effect(() => child.typert.register(TYPERT), 'workspace-agent-preset: typert')
   })
   attachUnrecordedSessionPreset(ctx)

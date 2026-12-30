@@ -25,15 +25,19 @@ export interface WorkspaceAgentPresetService {
   }
 }
 
-const mainDirectoryOf = (ctx: Context, workspace: { readonly defaultEnvironmentId: EnvironmentId }): string =>
-  ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
+const mainDirectoryOf = (
+  ctx: Pick<Context, 'workspaceRegistry'>,
+  workspace: { readonly defaultEnvironmentId: EnvironmentId },
+): string => ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
 
 /**
  * Build the Workspace-scoped preset service.
  * @param ctx - Host context carrying the Workspace registry and Agent presets.
  * @returns the service bound to the `workspaceAgentPresets` namespace.
  */
-export function createWorkspaceAgentPresetService(ctx: Context): WorkspaceAgentPresetService {
+export function createWorkspaceAgentPresetService(
+  ctx: Pick<Context, 'workspaceRegistry' | 'get'>,
+): WorkspaceAgentPresetService {
   const workspaceOf = (workspaceId: string) => {
     if (typeof workspaceId !== 'string' || workspaceId.length === 0) {
       throw new Error('workspace-agent-preset: workspaceId must be a non-empty string')
@@ -93,7 +97,9 @@ export function createWorkspaceAgentPresetService(ctx: Context): WorkspaceAgentP
  * @param ctx - Host plugin context carrying the Workspace registry.
  * @returns the event listener disposer.
  */
-export function attachUnrecordedSessionPreset(ctx: Context): () => boolean {
+export function attachUnrecordedSessionPreset(
+  ctx: Pick<Context, 'workspaceRegistry' | 'agents' | 'get' | 'on' | 'logger'>,
+): () => boolean {
   return ctx.on('agent/created', async ({ agent }) => {
     if (agent.session.header.origin === 'subagent') return undefined
     const presets: AgentPresetRegistry | undefined = ctx.get('agentPresets')
