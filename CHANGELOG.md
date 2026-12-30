@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9 — 2026-12-30
+
+- Apply workspace defaults to new root sessions only before the first turn and use the current agent names.
+
 ## 0.1.8 — 2026-12-29
 
 - Configure workspace defaults for acp agents alongside dsh presets.
