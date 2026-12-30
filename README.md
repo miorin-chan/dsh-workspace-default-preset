@@ -6,6 +6,11 @@ Right-click a workspace in the sidebar and open **Default** to choose a preset.
 When `@miorin/dsh-acp-agents` provides enabled agents, the menu groups **DSH presets** and **ACP agents** separately.
 Choose **Use global default** in either group to clear only that override.
 
+If the workspace default is saved but the blank session cannot switch presets,
+choose **Retry sync** in the notification or reopen the workspace’s **Default** menu.
+Either option updates just that session without saving again.
+Sessions that have already started keep their preset.
+
 New sessions start in DSH.
 The first switch to ACP picks the workspace agent, then the global ACP default, then the first enabled agent.
 A manual choice lasts only for that New Session page.

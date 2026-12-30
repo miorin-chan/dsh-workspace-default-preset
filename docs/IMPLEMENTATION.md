@@ -13,8 +13,15 @@ Web Client 新会话流程本身将 `agentPreset` 作为可选参数传给 Host�
 3. 查不到时原样放行，交由 Host 解析全局默认。
 4. 查到后补上 `agentPreset` 再调用原方法。
 
-保存 DSH 预设时，还会查找 `blank` 且 `cwd` 等于该工作区、Client 仍持有 Agent scope 的未开始会话，
-调用 `agentPresets.select` 同步组合。
+打开菜单时，Client 从工作区的 `sessionIds` 中定位未归档、未运行且仍持有 Agent scope 的空白会话。
+工作区可共用目录，因此同时核对 `workspaceId`、工作区路径和会话 `cwd`。
+保存 DSH 默认值成功后，Client 先更新缓存，再核对原会话 ID、scope 和预设，仍匹配才调用 `agentPresets.select`。
+同步失败时通过 `contextMenus.notify` 说明保存结果。
+若会话仍符合条件且 Host 未锁定预设，提示与同一工作区的 **默认** 菜单共用一次 **重试同步** 操作。
+Client 仅在内存中保留待重试的操作，重新打开菜单时检查会话、默认值与名册，目标失效就撤下操作。
+重试重新读取工作区配置和预设名册，确认保存值和目标预设仍有效，最后复核会话状态。
+重试不调用 `write`，同一工作区的新保存或停用插件会使旧回调失效。
+
 定时任务、子 Agent 与 CLI 路径不经过 Client 的 `sessions.create`。
 
 对于绕过 Client `sessions.create`、直接在 Host 激活且尚未记录预设的根工作区会话，

@@ -96,7 +96,10 @@ type LabelKey =
   | 'noticeSaved'
   | 'noticeGlobal'
   | 'noticeFailed'
-  | 'failure'
+  | 'noticeSyncFailed'
+  | 'retrySync'
+  | 'noticeSynced'
+  | 'noticeSyncSkipped'
 type OfficialLocaleId = 'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru'
 
 const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
@@ -111,7 +114,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     noticeSaved: 'New sessions in this workspace use {preset}',
     noticeGlobal: 'Workspace default cleared; new sessions use the global default',
     noticeFailed: 'Could not save the workspace default',
-    failure: 'Reopen the workspace menu to try again',
+    noticeSyncFailed: 'Workspace default saved. The blank session could not switch presets.',
+    retrySync: 'Retry sync',
+    noticeSynced: 'Blank session preset updated',
+    noticeSyncSkipped: 'Sync skipped because the session or preset changed',
   },
   zh: {
     menuTitle: '默认',
@@ -124,7 +130,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     noticeSaved: '该工作区的新会话将使用「{preset}」',
     noticeGlobal: '已清除工作区默认；新会话使用全局默认',
     noticeFailed: '无法保存工作区默认值',
-    failure: '请从工作区菜单重试',
+    noticeSyncFailed: '默认预设已保存，当前空白会话未能切换预设。',
+    retrySync: '重试同步',
+    noticeSynced: '已更新空白会话的预设',
+    noticeSyncSkipped: '会话或预设已变化，已跳过同步',
   },
   ja: {
     menuTitle: '既定',
@@ -137,7 +146,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     noticeSaved: 'このワークスペースの新規セッションは {preset} を使用します',
     noticeGlobal: 'ワークスペース既定値を解除しました。新規セッションはグローバル既定値を使用します',
     noticeFailed: 'ワークスペース既定値を保存できませんでした',
-    failure: 'ワークスペースメニューから再試行してください',
+    noticeSyncFailed: '既定のプリセットを保存しました。空のセッションのプリセットを切り替えられませんでした。',
+    retrySync: '同期を再試行',
+    noticeSynced: '空のセッションのプリセットを更新しました',
+    noticeSyncSkipped: 'セッションまたはプリセットが変更されたため、同期をスキップしました',
   },
   de: {
     menuTitle: 'Standard',
@@ -150,7 +162,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     noticeSaved: 'Neue Sitzungen in diesem Arbeitsbereich verwenden {preset}',
     noticeGlobal: 'Arbeitsbereichsstandard entfernt; neue Sitzungen verwenden den globalen Standard',
     noticeFailed: 'Der Arbeitsbereichsstandard konnte nicht gespeichert werden',
-    failure: 'Öffnen Sie das Arbeitsbereichsmenü erneut',
+    noticeSyncFailed: 'Standard gespeichert. Die leere Sitzung konnte die Voreinstellung nicht wechseln.',
+    retrySync: 'Synchronisierung wiederholen',
+    noticeSynced: 'Voreinstellung der leeren Sitzung aktualisiert',
+    noticeSyncSkipped: 'Synchronisierung übersprungen, da sich die Sitzung oder Voreinstellung geändert hat',
   },
   es: {
     menuTitle: 'Predeterminado',
@@ -163,7 +178,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     noticeSaved: 'Las sesiones nuevas de este espacio de trabajo usan {preset}',
     noticeGlobal: 'Predeterminado del espacio de trabajo borrado; las sesiones nuevas usan el global',
     noticeFailed: 'No se pudo guardar el predeterminado del espacio de trabajo',
-    failure: 'Vuelva a abrir el menú del espacio de trabajo',
+    noticeSyncFailed: 'Se guardó el ajuste predeterminado. No se pudo aplicar a la sesión vacía.',
+    retrySync: 'Reintentar sincronización',
+    noticeSynced: 'Se actualizó el ajuste de la sesión vacía',
+    noticeSyncSkipped: 'Se omitió la sincronización porque cambió la sesión o el ajuste',
   },
   fr: {
     menuTitle: 'Par défaut',
@@ -176,7 +194,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     noticeSaved: 'Les nouvelles sessions de cet espace de travail utilisent {preset}',
     noticeGlobal: 'Valeur par défaut de l’espace de travail effacée ; les nouvelles sessions utilisent la valeur globale',
     noticeFailed: 'Impossible d’enregistrer la valeur par défaut de l’espace de travail',
-    failure: 'Rouvrez le menu de l’espace de travail',
+    noticeSyncFailed: 'Choix par défaut enregistré. Impossible de l’appliquer à la session vide.',
+    retrySync: 'Réessayer la synchronisation',
+    noticeSynced: 'Préréglage de la session vide mis à jour',
+    noticeSyncSkipped: 'Synchronisation ignorée car la session ou le préréglage a changé',
   },
   pt: {
     menuTitle: 'Padrão',
@@ -189,7 +210,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     noticeSaved: 'Novas sessões neste espaço de trabalho usam {preset}',
     noticeGlobal: 'Padrão do espaço de trabalho removido; novas sessões usam o global',
     noticeFailed: 'Não foi possível salvar o padrão do espaço de trabalho',
-    failure: 'Abra novamente o menu do espaço de trabalho',
+    noticeSyncFailed: 'Padrão salvo. Não foi possível aplicá-lo à sessão vazia.',
+    retrySync: 'Tentar sincronizar novamente',
+    noticeSynced: 'Predefinição da sessão vazia atualizada',
+    noticeSyncSkipped: 'Sincronização ignorada porque a sessão ou a predefinição mudou',
   },
   ru: {
     menuTitle: 'По умолчанию',
@@ -202,7 +226,10 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
     noticeSaved: 'Новые сеансы в этой рабочей области используют {preset}',
     noticeGlobal: 'Значение рабочей области сброшено; новые сеансы используют глобальное',
     noticeFailed: 'Не удалось сохранить значение рабочей области',
-    failure: 'Откройте меню рабочей области ещё раз',
+    noticeSyncFailed: 'Настройка по умолчанию сохранена. Не удалось применить её к пустому сеансу.',
+    retrySync: 'Повторить синхронизацию',
+    noticeSynced: 'Предустановка пустого сеанса обновлена',
+    noticeSyncSkipped: 'Синхронизация пропущена, так как сеанс или предустановка изменились',
   },
 }
 
@@ -226,9 +253,8 @@ interface AcpSession {
 }
 
 /**
- * Read the rejection code from a `sessions.create` failure.
- * `SessionCreateError` exposes the Host `rpcError`; other failures carry no
- * preset meaning and must propagate.
+ * Read a preset rejection code directly or from the Host `rpcError` on a
+ * `SessionCreateError`. Unrelated creation failures must propagate.
  * @param error - thrown value.
  * @returns the Remote code, when present.
  */
@@ -371,68 +397,151 @@ export function apply(ctx: Context): void {
     return localized === undefined || localized === key ? preset.id : localized
   }
 
-  /**
-   * Move the retained blank Session of this Workspace onto the new
-   * default. The Host only accepts a preset while a Session is blank, so
-   * a started Session keeps its recorded composition.
-   * @param target - clicked Workspace.
-   * @param presetId - new Workspace default, or null for the global one.
-   * @param globalId - Host-effective global default id, when known.
-   */
-  const syncBlank = async (
-    target: ContextMenuTargetMap['workspace'],
-    presetId: string | null,
-    globalId: string | undefined,
-  ): Promise<void> => {
-    const desired = presetId ?? globalId
-    if (desired === undefined) return
-    const sessions = requireService(ctx.get('sessions'), 'sessions')
-    const list = sessions.list?.getSnapshot?.()
-    if (list === undefined) return
-    const candidate = list.ids.find((id) => {
-      const summary = list.byId[id]
-      return summary?.blank === true && summary.cwd === target.path && sessions.scope?.(id) !== undefined
-    })
-    if (candidate === undefined) return
-    try {
-      const result = await ctx.remote.agentPresets.select(candidate, desired)
-      if (!result.ok) warnOnce('sync-blank', result.error)
-    } catch (error) {
-      warnOnce('sync-blank', error)
+  type Workspace = ContextMenuTargetMap['workspace']
+  // A directory may belong to several workspaces. Capture the retained generation
+  // when the menu opens and never redirect an old action to a replacement blank.
+  const blankOf = (target: Workspace) => {
+    const { items, archivedSessionIds } = ctx.workspaces.list.getSnapshot()
+    const workspace = items.find(item => item.workspaceId === target.workspaceId)
+    if (workspace?.path !== target.path) return undefined
+    const { ids, byId } = sessions.list.getSnapshot()
+    for (const id of ids) {
+      const row = byId[id]
+      if (!row?.blank || row.running || row.origin === 'subagent' || row.cwd !== target.path) continue
+      if (!workspace.sessionIds.includes(id) || archivedSessionIds.includes(id)) continue
+      const scope = sessions.scope(id)
+      // A pending menu retry must not keep a released Agent context alive.
+      if (scope) return { id, scope: new WeakRef(scope), preset: row.projectionValues?.agentPreset }
+    }
+    return undefined
+  }
+
+  interface PendingRetry {
+    valid(presets: readonly PresetRow[]): boolean
+    run(): Promise<void> | void
+  }
+  // A workspace has either an in-flight save/sync or one shared retry.
+  const latest = new Map<string, symbol | PendingRetry>()
+  ctx.effect(() => () => latest.clear(), `${NS}: pending syncs`)
+
+  interface BlankSync {
+    target: Workspace
+    blank: NonNullable<ReturnType<typeof blankOf>>
+    service: WorkspaceAgentPresetsService
+    saved: string | null
+    desired: string
+    revision: symbol
+    success: string
+  }
+
+  const syncBlank = async (request: BlankSync, retry = false): Promise<void> => {
+    const { target, blank, service, saved, desired, revision, success } = request
+    const { workspaceId } = target
+    const current = () => latest.get(workspaceId) === revision
+    const listed = (presets: readonly PresetRow[]) =>
+      presets.some(item => item.id === desired && (saved !== null || item.isDefault))
+    const eligible = () => {
+      const row = blankOf(target)
+      return row?.id === blank.id && row.scope.deref() === blank.scope.deref() && row.preset === blank.preset
+        && defaults.get(workspaceId)?.agentPreset === saved
+    }
+
+    const attempt = async (): Promise<'synced' | 'skipped' | 'locked' | 'failed'> => {
+      if (!eligible()) return 'skipped'
+      try {
+        // Retry must not trust the cache if another window changed the default.
+        if (retry) {
+          const result = await service.read(workspaceId)
+          if (!result.ok) throw result.error
+          if (!current()) return 'skipped'
+          defaults.set(workspaceId, result.value)
+          if (result.value.agentPreset !== saved) return 'skipped'
+        }
+        if (retry || saved === null) {
+          const roster = await ctx.remote.agentPresets.list()
+          if (!roster.ok) throw roster.error
+          if (!listed(roster.value.presets)) return 'skipped'
+        }
+        if (!current() || !eligible()) return 'skipped'
+        const result = await ctx.remote.agentPresets.select(blank.id, desired)
+        if (!result.ok) throw result.error
+        return 'synced'
+      } catch (error) {
+        if (presetErrorCode(error) === 'agent-preset/locked') return 'locked'
+        warnOnce('sync-blank', error)
+        return 'failed'
+      }
+    }
+
+    const outcome = await attempt()
+    if (!current()) return
+    latest.delete(workspaceId)
+    if (outcome === 'locked' || (outcome === 'failed' && !eligible())) {
+      ctx.contextMenus.notify(t('noticeSyncFailed'), false)
+    } else if (outcome === 'failed') {
+      const pending: PendingRetry = {
+        valid: presets => eligible() && listed(presets),
+        run: () => {
+          if (latest.get(workspaceId) !== pending) return
+          latest.set(workspaceId, revision)
+          return syncBlank(request, true)
+        },
+      }
+      latest.set(workspaceId, pending)
+      ctx.contextMenus.notify(t('noticeSyncFailed'), false, {
+        label: t('retrySync'), failureLabel: t('noticeSyncFailed'), run: pending.run,
+      })
+    } else if (retry) {
+      ctx.contextMenus.notify(t(outcome === 'synced' ? 'noticeSynced' : 'noticeSyncSkipped'), outcome === 'synced')
+    } else {
+      ctx.contextMenus.notify(success, true)
     }
   }
 
   const choices = (
-    target: ContextMenuTargetMap['workspace'],
+    target: Workspace,
     field: PresetField,
     items: readonly Choice[],
     global: Choice | undefined,
     current: string | null,
+    blank?: ReturnType<typeof blankOf>,
   ): MenuAction[] => {
     const native = field === 'agentPreset'
     const save = async (choice: Choice | null) => {
       const service = await namespace()
       if (service === undefined) throw new Error(t('menuUnavailable'))
       const id = choice?.id ?? null
-      const result = await service.write(target.workspaceId, field, id)
-      if (!result.ok) throw new Error(result.error?.message ?? t('noticeFailed'))
-      defaults.set(target.workspaceId, result.value)
-      if (native) await syncBlank(target, id, global?.id)
+      const revision = Symbol()
+      if (native) latest.set(target.workspaceId, revision)
+      try {
+        const result = await service.write(target.workspaceId, field, id)
+        if (!result.ok) throw new Error(result.error?.message ?? t('noticeFailed'))
+        if (native && latest.get(target.workspaceId) !== revision) return
+        defaults.set(target.workspaceId, result.value)
+      } catch (error) {
+        if (latest.get(target.workspaceId) === revision) latest.delete(target.workspaceId)
+        throw error
+      }
       const preset = choice?.label ?? t('menuGlobalPlain')
-      ctx.contextMenus.notify(native
-        ? (choice ? t('noticeSaved', { preset }) : t('noticeGlobal'))
-        : t('noticeAcp', { preset }), true)
+      if (!native) return ctx.contextMenus.notify(t('noticeAcp', { preset }), true)
+      const success = choice ? t('noticeSaved', { preset }) : t('noticeGlobal')
+      const desired = id ?? global?.id
+      if (!blank || !desired) {
+        latest.delete(target.workspaceId)
+        return ctx.contextMenus.notify(success, true)
+      }
+      await syncBlank({ target, blank, service, saved: id, desired, revision, success })
     }
     return [{
       id: native ? 'global' : 'acp:global',
       label: global ? t('menuGlobal', { preset: global.label }) : t('menuGlobalPlain'),
       icon: { key: ICON_KEY }, disabled: current === null,
-      failureLabel: t('failure'), run: () => save(null),
+      failureLabel: t('noticeFailed'), run: () => save(null),
     }, ...items.map((item, index) => ({
       id: (native ? 'preset:' : 'profile:') + item.id,
       label: item.label + (current === item.id ? ' ✓' : ''),
       icon: { key: ICON_KEY }, separatorBefore: index === 0,
-      failureLabel: t('failure'), run: () => save(item),
+      failureLabel: t('noticeFailed'), run: () => save(item),
     }))]
   }
 
@@ -441,6 +550,7 @@ export function apply(ctx: Context): void {
     target: 'workspace',
     order: MENU_ORDER,
     resolve: async (target, signal) => {
+      const blank = blankOf(target)
       const unavailable = (reason: string | undefined): MenuAction[] => {
         if (reason !== undefined) warnOnce('unavailable', reason)
         return [{ id: 'unavailable', label: t('menuUnavailable'), disabled: true }]
@@ -472,7 +582,16 @@ export function apply(ctx: Context): void {
         warnOnce('missing:' + target.workspaceId, `preset "${current}" is no longer declared`)
       }
       const currentName = known?.label ?? current ?? t('menuGlobalPlain')
-      const native = choices(target, 'agentPreset', items, global, current)
+      const native = choices(target, 'agentPreset', items, global, current, blank)
+      const pending = latest.get(target.workspaceId)
+      if (typeof pending === 'object') {
+        if (pending.valid(presets)) {
+          native.unshift({
+            id: 'retry-sync', label: t('retrySync'), failureLabel: t('noticeSyncFailed'),
+            icon: { key: ICON_KEY }, run: pending.run,
+          })
+        } else latest.delete(target.workspaceId)
+      }
       const menu = { id: 'default', label: t('menuTitle'), icon: { key: ICON_KEY } }
       const acp = (ctx.get('acpActiveSession') as AcpSession | undefined)?.getAgentRoster?.()
       if (!acp?.profiles.length) return [{ ...menu, label: `${menu.label} · ${currentName}`, children: native }]
