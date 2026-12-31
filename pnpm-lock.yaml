@@ -59,6 +59,9 @@ importers:
       '@deepseek-ai/dsh-workspace':
         specifier: 0.4.1-alpha.1
         version: 0.4.1-alpha.1(84dbbeca4411d8f319deebcab0f09ca5)
+      '@miorin/dsh-plugin-shots':
+        specifier: 0.1.6
+        version: 0.1.6
       '@miorin/dsh-plugin-test-kit':
         specifier: 0.1.1
         version: 0.1.1(react@19.3.1)
@@ -827,6 +830,11 @@ packages:
     resolution: {integrity: sha512-hloP58zRVCRSpgDxmqCWJNlizAlUgJFqG2ypq79DCvyv9tHjRYMDOcPFjzfl/A1/YxDvRCZz8wvZvmapQnKwFQ==}
     engines: {node: '>=12'}
 
+  '@miorin/dsh-plugin-shots@0.1.6':
+    resolution: {integrity: sha512-vGMN+HLAr0m13sBgyQK6YA68Oe+/mvWte2zKoCdITmY5Pia6FKiGSw5PiquGznmmjoF1RdeERL6WxrhnUXZNDw==}
+    engines: {node: ^22.18.0 || >=24.11.0}
+    hasBin: true
+
   '@miorin/dsh-plugin-test-kit@0.1.1':
     resolution: {integrity: sha512-Z8hPOPGpqEduHSn3h7n851kIoI0dJ/kKlLwrVip0tXayaO5edR/rmcKE1qwt48yhg9zJpQcrj6oYFEgCHxn2JQ==}
     engines: {node: ^22.18.0 || >=24.11.0}
@@ -841,6 +849,10 @@ packages:
         optional: true
       react-dom:
         optional: true
+
+  '@miorin/vitrine-shots@0.1.0':
+    resolution: {integrity: sha512-DRm2NtggxWmy9OhUyF30p4dKk1dnL8W9BiEaCQP6Eye+JOZBESWrNQmeLJIAdIZJdxC1cAucgbZ7xJSBZ5A2Xw==}
+    engines: {node: ^22.18.0 || >=24.11.0}
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
@@ -1748,9 +1760,15 @@ snapshots:
     dependencies:
       jsbi: 4.3.2
 
+  '@miorin/dsh-plugin-shots@0.1.6':
+    dependencies:
+      '@miorin/vitrine-shots': 0.1.0
+
   '@miorin/dsh-plugin-test-kit@0.1.1(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
+
+  '@miorin/vitrine-shots@0.1.0': {}
 
   '@standard-schema/spec@1.1.0': {}
 
