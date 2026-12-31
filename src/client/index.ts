@@ -87,6 +87,9 @@ const PresetGlyph = isReactModule(React) && typeof glyph === 'function'
 /** Visible text this module renders itself; plugin-meta text lives in locale/*.json. */
 type LabelKey =
   | 'menuTitle'
+  | 'menuMode'
+  | 'modeLast'
+  | 'noticeMode'
   | 'menuDsh'
   | 'menuAcp'
   | 'noticeAcp'
@@ -105,6 +108,9 @@ type OfficialLocaleId = 'en' | 'zh' | 'ja' | 'de' | 'es' | 'fr' | 'pt' | 'ru'
 const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
   en: {
     menuTitle: 'Default',
+    menuMode: 'New session mode',
+    modeLast: 'Last used',
+    noticeMode: 'Workspace new-session mode: {preset}',
     menuDsh: 'DSH presets',
     menuAcp: 'ACP agents',
     noticeAcp: 'Workspace ACP default: {preset}',
@@ -121,6 +127,9 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
   },
   zh: {
     menuTitle: '默认',
+    menuMode: '新会话模式',
+    modeLast: '上次使用的模式',
+    noticeMode: '工作区新会话默认模式已设为「{preset}」',
     menuDsh: 'DSH 预设',
     menuAcp: 'ACP 智能体',
     noticeAcp: '工作区默认 ACP 智能体已设为「{preset}」',
@@ -137,6 +146,9 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
   },
   ja: {
     menuTitle: '既定',
+    menuMode: '新規セッションのモード',
+    modeLast: '前回使用したモード',
+    noticeMode: 'ワークスペースの新規セッションのモードを「{preset}」に設定しました',
     menuDsh: 'DSH プリセット',
     menuAcp: 'ACP エージェント',
     noticeAcp: 'ワークスペースの既定の ACP エージェントを「{preset}」に設定しました',
@@ -153,6 +165,9 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
   },
   de: {
     menuTitle: 'Standard',
+    menuMode: 'Modus für neue Sitzungen',
+    modeLast: 'Zuletzt verwendet',
+    noticeMode: 'Modus für neue Sitzungen in diesem Arbeitsbereich: {preset}',
     menuDsh: 'DSH-Voreinstellungen',
     menuAcp: 'ACP-Agenten',
     noticeAcp: 'ACP-Standard für diesen Arbeitsbereich: {preset}',
@@ -169,6 +184,9 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
   },
   es: {
     menuTitle: 'Predeterminado',
+    menuMode: 'Modo de nueva sesión',
+    modeLast: 'Último usado',
+    noticeMode: 'Modo de nueva sesión del espacio de trabajo: {preset}',
     menuDsh: 'Preajustes de DSH',
     menuAcp: 'Agentes ACP',
     noticeAcp: 'Agente ACP predeterminado del espacio de trabajo: {preset}',
@@ -185,6 +203,9 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
   },
   fr: {
     menuTitle: 'Par défaut',
+    menuMode: 'Mode de nouvelle session',
+    modeLast: 'Dernier utilisé',
+    noticeMode: 'Mode de nouvelle session de cet espace de travail : {preset}',
     menuDsh: 'Préréglages DSH',
     menuAcp: 'Agents ACP',
     noticeAcp: 'Agent ACP par défaut de cet espace de travail : {preset}',
@@ -201,6 +222,9 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
   },
   pt: {
     menuTitle: 'Padrão',
+    menuMode: 'Modo de nova sessão',
+    modeLast: 'Último usado',
+    noticeMode: 'Modo de nova sessão deste espaço de trabalho: {preset}',
     menuDsh: 'Predefinições do DSH',
     menuAcp: 'Agentes ACP',
     noticeAcp: 'Agente ACP padrão deste espaço de trabalho: {preset}',
@@ -217,6 +241,9 @@ const LABELS: Record<OfficialLocaleId, Record<LabelKey, string>> = {
   },
   ru: {
     menuTitle: 'По умолчанию',
+    menuMode: 'Режим нового сеанса',
+    modeLast: 'Последний использованный',
+    noticeMode: 'Режим нового сеанса для рабочей области: {preset}',
     menuDsh: 'Предустановки DSH',
     menuAcp: 'Агенты ACP',
     noticeAcp: 'Агент ACP по умолчанию для рабочей области: {preset}',
@@ -249,7 +276,23 @@ interface WorkspaceAgentPresetsService {
 
 interface Choice { readonly id: string; readonly label: string }
 interface AcpSession {
-  getAgentRoster?(): { readonly profiles: readonly Choice[]; readonly defaultProfileId?: string }
+  getAgentRoster?(): {
+    readonly profiles: readonly Choice[]
+    readonly defaultProfileId?: string
+    readonly defaultMode?: 'native' | 'acp' | 'last'
+  }
+}
+
+interface WorkspaceDefaultChangeEvent {
+  readonly workspaceId: string
+  readonly field: PresetField
+  readonly value: WorkspaceAgentPresetValue
+}
+
+const EMPTY_DEFAULTS: WorkspaceAgentPresetValue = {
+  defaultMode: null,
+  agentPreset: null,
+  acpProfileId: null,
 }
 
 /**
@@ -330,6 +373,8 @@ export function apply(ctx: PluginContext): void {
   }
 
   const defaults = new Map<string, WorkspaceAgentPresetValue>()
+  const changeListeners = new Set<(event: WorkspaceDefaultChangeEvent) => void>()
+  ctx.effect(() => () => changeListeners.clear(), `${NS}: change listeners`)
   const defaultsOf = async (workspaceId: string, fresh = false) => {
     const cached = defaults.get(workspaceId)
     if (!fresh && cached) return cached
@@ -350,6 +395,11 @@ export function apply(ctx: PluginContext): void {
   }
   ctx.provide('workspacePresetDefaults', {
     getAcpProfileId: async (workspaceId: string) => (await defaultsOf(workspaceId))?.acpProfileId ?? null,
+    getDefaults: async (workspaceId: string) => (await defaultsOf(workspaceId)) ?? EMPTY_DEFAULTS,
+    subscribe: (listener: (event: WorkspaceDefaultChangeEvent) => void) => {
+      changeListeners.add(listener)
+      return () => { changeListeners.delete(listener) }
+    },
   })
 
   const workspaceIdOfPath = (cwd: unknown): string | undefined => {
@@ -522,11 +572,15 @@ export function apply(ctx: PluginContext): void {
         if (!result.ok) throw new Error(result.error?.message ?? t('noticeFailed'))
         if (native && latest.get(target.workspaceId) !== revision) return
         defaults.set(target.workspaceId, result.value)
+        for (const listener of [...changeListeners]) {
+          listener({ workspaceId: target.workspaceId, field, value: result.value })
+        }
       } catch (error) {
         if (latest.get(target.workspaceId) === revision) latest.delete(target.workspaceId)
         throw error
       }
       const preset = choice?.label ?? t('menuGlobalPlain')
+      if (field === 'defaultMode') return ctx.contextMenus.notify(t('noticeMode', { preset }), true)
       if (!native) return ctx.contextMenus.notify(t('noticeAcp', { preset }), true)
       const success = choice ? t('noticeSaved', { preset }) : t('noticeGlobal')
       const desired = id ?? global?.id
@@ -536,13 +590,15 @@ export function apply(ctx: PluginContext): void {
       }
       await syncBlank({ target, blank, service, saved: id, desired, revision, success })
     }
+    const idPrefix = field === 'agentPreset' ? 'preset:' : field === 'defaultMode' ? 'mode:' : 'profile:'
+    const globalId = field === 'agentPreset' ? 'global' : field === 'defaultMode' ? 'mode:global' : 'acp:global'
     return [{
-      id: native ? 'global' : 'acp:global',
+      id: globalId,
       label: global ? t('menuGlobal', { preset: global.label }) : t('menuGlobalPlain'),
       icon: { key: ICON_KEY }, disabled: current === null,
       failureLabel: t('noticeFailed'), run: () => save(null),
     }, ...items.map((item, index) => ({
-      id: (native ? 'preset:' : 'profile:') + item.id,
+      id: idPrefix + item.id,
       label: item.label + (current === item.id ? ' ✓' : ''),
       icon: { key: ICON_KEY }, separatorBefore: index === 0,
       failureLabel: t('noticeFailed'), run: () => save(item),
@@ -578,7 +634,7 @@ export function apply(ctx: PluginContext): void {
         return unavailable(error instanceof Error ? error.message : String(error))
       }
       if (signal.aborted) return []
-      const { agentPreset: current = null, acpProfileId = null } = defaults.get(target.workspaceId) ?? {}
+      const { defaultMode = null, agentPreset: current = null, acpProfileId = null } = defaults.get(target.workspaceId) ?? {}
       const items = presets.map(preset => ({ ...preset, label: displayName(preset) ?? preset.id }))
       const known = items.find(item => item.id === current)
       const global = items.find(item => item.isDefault)
@@ -600,11 +656,26 @@ export function apply(ctx: PluginContext): void {
       const acp = (ctx.get('acpActiveSession') as AcpSession | undefined)?.getAgentRoster?.()
       if (!acp?.profiles.length) return [{ ...menu, label: `${menu.label} · ${currentName}`, children: native }]
 
-      // DSH renders one submenu level. Group both sets of actions in that panel.
+      // DSH renders one submenu level. Group mode, DSH presets, and ACP agents in that panel.
+      const modeName = defaultMode === 'acp' ? t('menuAcp') : defaultMode === 'native' ? t('menuDsh') : t('menuGlobalPlain')
+      const globalModeLabel = acp.defaultMode === 'acp'
+        ? t('menuAcp')
+        : acp.defaultMode === 'last'
+          ? t('modeLast')
+          : t('menuDsh')
+      const modeChoices = choices(
+        target,
+        'defaultMode',
+        [{ id: 'native', label: t('menuDsh') }, { id: 'acp', label: t('menuAcp') }],
+        { id: acp.defaultMode ?? 'native', label: globalModeLabel },
+        defaultMode,
+      )
       const agent = acp.profiles.find(item => item.id === acpProfileId)
       const fallback = acp.profiles.find(item => item.id === acp.defaultProfileId) ?? acp.profiles[0]
       return [{ ...menu, children: [
-        { id: 'dsh', label: `${t('menuDsh')} · ${currentName}`, disabled: true },
+        { id: 'mode', label: `${t('menuMode')} · ${modeName}`, disabled: true },
+        ...modeChoices,
+        { id: 'dsh', label: `${t('menuDsh')} · ${currentName}`, disabled: true, separatorBefore: true },
         ...native,
         { id: 'acp', label: `${t('menuAcp')} · ${agent?.label ?? t('menuGlobalPlain')}`, disabled: true, separatorBefore: true },
         ...choices(target, 'acpProfileId', acp.profiles, fallback, acpProfileId),

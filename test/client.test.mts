@@ -31,7 +31,7 @@ const DISPLAY_DICTIONARY = {
  * A minimal Client host: recorded effects, a locale service, a mounted Remote
  * namespace, the Session and Workspace services, and a context menu registry.
  */
-function fakeContext({ stored = 'human-tone', roster = PRESETS, display = true, acpProfileId = null } = {}) {
+function fakeContext({ stored = 'human-tone', roster = PRESETS, display = true, acpProfileId = null, defaultMode = null } = {}) {
   const menus = []
   const notices = []
   const created = []
@@ -56,7 +56,7 @@ function fakeContext({ stored = 'human-tone', roster = PRESETS, display = true, 
   }
   sessions.create = sessions.create.bind(sessions)
 
-  const defaults = { agentPreset: stored, acpProfileId }
+  const defaults = { defaultMode, agentPreset: stored, acpProfileId }
   const api = {
     async read(workspaceId) {
       reads.push(workspaceId)
@@ -465,25 +465,45 @@ test('a Host-locked session cannot offer another sync', async () => {
   await unmount(ctx)
 })
 
-test('ACP shares the workspace cache but only DSH changes select a native preset', async () => {
+test('ACP shares the workspace cache, adds new-session mode, and notifies subscribers', async () => {
   const ctx = fakeContext({ acpProfileId: 'gone' })
   await mount(ctx)
   const menu = async () => (await menuContribution(ctx).resolve(workspaceTarget, new AbortController().signal))[0]
-  const { getAcpProfileId } = ctx.get('workspacePresetDefaults')
+  const { getAcpProfileId, getDefaults, subscribe } = ctx.get('workspacePresetDefaults')
+  const events = []
+  const off = subscribe(event => events.push(event))
   ctx.provide('acpActiveSession', { getAgentRoster: () => ({
-    profiles: [{ id: 'one', label: 'One' }, { id: 'two', label: 'Two' }], defaultProfileId: 'two',
+    profiles: [{ id: 'one', label: 'One' }, { id: 'two', label: 'Two' }], defaultProfileId: 'two', defaultMode: 'last',
   }) })
   const group = await menu()
   assert.equal(group.label, 'Default')
-  assert.deepEqual(group.children.filter(item => item.disabled).map(item => item.label), [
-    'DSH presets · Human tone', 'ACP agents · Global default',
-  ])
+  assert.deepEqual(
+    group.children.filter(item => item.id === 'mode' || item.id === 'dsh' || item.id === 'acp').map(item => item.label),
+    ['New session mode · Global default', 'DSH presets · Human tone', 'ACP agents · Global default'],
+  )
+  assert.equal(group.children.find(item => item.id === 'mode:global').label, 'Use global default (Last used)')
+  assert.equal(group.children.find(item => item.id === 'mode:global').disabled, true)
   assert.equal(await getAcpProfileId('ws-1'), 'gone')
+  assert.deepEqual(await getDefaults('ws-1'), { defaultMode: null, agentPreset: 'human-tone', acpProfileId: 'gone' })
   assert.equal(group.children.find(item => item.id === 'acp:global').label, 'Use global default (Two)')
-  await group.children.find(item => item.label === 'One').run()
+
+  await group.children.find(item => item.id === 'mode:acp').run()
+  assert.deepEqual(ctx.writes.at(-1), { workspaceId: 'ws-1', defaultMode: 'acp' })
+  assert.deepEqual(events.at(-1), {
+    workspaceId: 'ws-1',
+    field: 'defaultMode',
+    value: { defaultMode: 'acp', agentPreset: 'human-tone', acpProfileId: 'gone' },
+  })
+  assert.deepEqual(ctx.selected, [])
+
+  const afterMode = await menu()
+  assert.equal(afterMode.children.find(item => item.disabled).label, 'New session mode · ACP agents')
+  assert.equal(afterMode.children.find(item => item.id === 'mode:acp').label, 'ACP agents ✓')
+
+  await afterMode.children.find(item => item.label === 'One').run()
   assert.equal(await getAcpProfileId('ws-1'), 'one')
-  assert.equal(ctx.reads.length, 1)
-  assert.deepEqual(ctx.writes, [{ workspaceId: 'ws-1', acpProfileId: 'one' }])
+  assert.equal(ctx.reads.length, 2)
+  assert.deepEqual(ctx.writes.at(-1), { workspaceId: 'ws-1', acpProfileId: 'one' })
   assert.deepEqual(ctx.selected, [])
   const updated = await menu()
   assert.ok(updated.children.some(item => item.label === 'One ✓'))
@@ -491,7 +511,10 @@ test('ACP shares the workspace cache but only DSH changes select a native preset
   assert.equal(await getAcpProfileId('ws-1'), 'one')
   await updated.children.find(item => item.id === 'acp:global').run()
   assert.equal(await getAcpProfileId('ws-1'), null)
+  await updated.children.find(item => item.id === 'mode:global').run()
+  assert.deepEqual(await getDefaults('ws-1'), { defaultMode: null, agentPreset: 'chat', acpProfileId: null })
   assert.deepEqual(ctx.selected, [{ sessionId: 'blank-1', agentPreset: 'chat' }])
+  off()
   ctx.removeService('acpActiveSession')
   assert.equal((await menu()).label, 'Default · Chat mode')
   await unmount(ctx)

@@ -87,8 +87,19 @@ const presetOrNull = (value: unknown): string | null => {
   return value
 }
 
+/** Allowed workspace default new-session executor modes. */
+export type WorkspaceDefaultMode = 'native' | 'acp'
+
+/** @param value - candidate wire value. */
+const defaultModeOrNull = (value: unknown): WorkspaceDefaultMode | null => {
+  if (value === null || value === undefined) return null
+  if (value === 'native' || value === 'acp') return value
+  throw new TypeError('expected "native", "acp", or null')
+}
+
 /** One decoded preset result. */
 export interface WorkspaceAgentPresetValue {
+  readonly defaultMode: WorkspaceDefaultMode | null
   readonly agentPreset: string | null
   readonly acpProfileId: string | null
 }
@@ -96,7 +107,9 @@ export interface WorkspaceAgentPresetValue {
 export type PresetField = keyof WorkspaceAgentPresetValue
 
 const presetField = (field: unknown): PresetField => {
-  if (field !== 'agentPreset' && field !== 'acpProfileId') throw new TypeError('unknown preset field')
+  if (field !== 'defaultMode' && field !== 'agentPreset' && field !== 'acpProfileId') {
+    throw new TypeError('unknown preset field')
+  }
   return field
 }
 
@@ -106,6 +119,7 @@ const presetResult = (value: unknown): WorkspaceAgentPresetValue => {
     throw new TypeError('agent preset result must be an object')
   }
   return {
+    defaultMode: defaultModeOrNull(Reflect.get(value, 'defaultMode')),
     agentPreset: presetOrNull(Reflect.get(value, 'agentPreset')),
     acpProfileId: presetOrNull(Reflect.get(value, 'acpProfileId')),
   }

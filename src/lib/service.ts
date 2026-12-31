@@ -62,6 +62,14 @@ export function createWorkspaceAgentPresetService(
 
     async write(workspaceId: string, field: PresetField, id: string | null): Promise<WorkspaceAgentPresetValue> {
       const directory = directoryOf(workspaceId)
+      if (field === 'defaultMode') {
+        if (id !== null && id !== 'native' && id !== 'acp') {
+          throw new Error('workspace-agent-preset: defaultMode must be "native", "acp", or null')
+        }
+        const write = pending.then(() => writeWorkspacePreset(directory, id, 'defaultMode'))
+        pending = write.then(() => {}, () => {})
+        return write
+      }
       const preset = normalizePresetId(id)
       if (id !== null && preset === null) {
         throw new Error(`workspace-agent-preset: ${field} must be a non-empty preset id or null`)

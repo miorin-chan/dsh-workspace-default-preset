@@ -8,9 +8,9 @@
 
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import type { PresetField, WorkspaceAgentPresetValue } from './typert.js'
+import type { PresetField, WorkspaceAgentPresetValue, WorkspaceDefaultMode } from './typert.js'
 
-const EMPTY: WorkspaceAgentPresetValue = { agentPreset: null, acpProfileId: null }
+const EMPTY: WorkspaceAgentPresetValue = { defaultMode: null, agentPreset: null, acpProfileId: null }
 
 /** Relative path of the Workspace-owned preset document. */
 export const PRESET_RELATIVE_PATH = join('.dsh', 'agent-preset.json')
@@ -49,6 +49,17 @@ export function normalizePresetId(value: unknown): string | null {
 }
 
 /**
+ * Normalize one workspace default mode from untrusted input.
+ * @param value - candidate mode value.
+ * @returns `'native'`, `'acp'`, or null when unset or invalid.
+ */
+export function normalizeDefaultMode(value: unknown): WorkspaceDefaultMode | null {
+  if (typeof value !== 'string') return null
+  const mode = value.trim()
+  return mode === 'native' || mode === 'acp' ? mode : null
+}
+
+/**
  * Parse one preset document.
  * @param text - file contents.
  * @returns defaults with malformed fields ignored individually.
@@ -62,6 +73,7 @@ export function parsePresetDocument(text: string): WorkspaceAgentPresetValue {
   }
   if (document === null || typeof document !== 'object' || Array.isArray(document)) return EMPTY
   return {
+    defaultMode: normalizeDefaultMode(Reflect.get(document, 'defaultMode')),
     agentPreset: normalizePresetId(Reflect.get(document, 'agentPreset')),
     acpProfileId: normalizePresetId(Reflect.get(document, 'acpProfileId')),
   }
@@ -91,8 +103,11 @@ export async function writeWorkspacePreset(
   directory: string, presetId: string | null, field: PresetField = 'agentPreset',
 ): Promise<WorkspaceAgentPresetValue> {
   const file = presetDocumentPath(directory)
-  const next = { ...await readWorkspacePreset(directory), [field]: presetId }
-  if (next.agentPreset === null && next.acpProfileId === null) {
+  const current = await readWorkspacePreset(directory)
+  const next: WorkspaceAgentPresetValue = field === 'defaultMode'
+    ? { ...current, defaultMode: normalizeDefaultMode(presetId) }
+    : { ...current, [field]: presetId }
+  if (next.defaultMode === null && next.agentPreset === null && next.acpProfileId === null) {
     try {
       await unlink(file)
     } catch (error) {
@@ -103,7 +118,11 @@ export async function writeWorkspacePreset(
   await mkdir(dirname(file), { recursive: true })
   const temporary = `${file}.${process.pid}.${Date.now()}.tmp`
   try {
-    const document = { agentPreset: next.agentPreset ?? undefined, acpProfileId: next.acpProfileId ?? undefined }
+    const document = {
+      ...(next.defaultMode === null ? {} : { defaultMode: next.defaultMode }),
+      ...(next.agentPreset === null ? {} : { agentPreset: next.agentPreset }),
+      ...(next.acpProfileId === null ? {} : { acpProfileId: next.acpProfileId }),
+    }
     await writeFile(temporary, JSON.stringify(document, null, 2) + '\n', 'utf8')
     await rename(temporary, file)
   } catch (error) {

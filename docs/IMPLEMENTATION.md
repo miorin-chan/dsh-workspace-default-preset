@@ -39,26 +39,29 @@ Host 侧在 `src/lib/service.ts` 导出 `attachUnrecordedSessionPreset(ctx)`，
    冷打开时不追加 `agent-preset/selected`，首轮执行时由宿主记录实际预设。
    挂载失败则记录警告并沿用全局默认，不阻塞 `agents.resume` 等激活流程。
 
-## 可选的 ACP 智能体
+## 可选的新会话模式与 ACP 智能体
 
-打开菜单时，Client 从 `acpActiveSession.getAgentRoster()` 读取启用的智能体和全局默认值。
+打开菜单时，Client 从 `acpActiveSession.getAgentRoster()` 读取启用的智能体、
+全局默认智能体和全局默认模式（`defaultMode`）。
 服务缺失或列表为空时只显示原生预设。
-有智能体时在同一子菜单内用两组标题和分隔线呈现，复用原生菜单操作。
+有智能体时在同一子菜单内用 **新会话模式**、**DSH 预设** 和 **ACP 智能体** 三组标题与分隔线呈现，复用原生菜单操作。
 
-`workspacePresetDefaults.getAcpProfileId(workspaceId)` 从同一份工作区缓存读取 ACP 配置档 ID。
-ACP 在切入时对照启用列表解析有效选项。
-保存 ACP 默认值只更新工作区配置和缓存，不调用 `agentPresets.select`。
+`workspacePresetDefaults` 从同一份工作区缓存提供 `getAcpProfileId(workspaceId)`、
+`getDefaults(workspaceId)` 和 `subscribe(listener)`。
+保存任一工作区默认值后，Client 会通知订阅方，使 ACP 插件刷新该工作区尚未手动覆写的空白会话。
+ACP 在进入或切入时对照启用列表解析有效选项。
+保存 `defaultMode` 或 `acpProfileId` 只更新工作区配置和缓存，不调用 `agentPresets.select`。
 
 ## 宿主存储与 Remote 协议
 
 - 工作区默认值保存在 `<workspace>/.dsh/agent-preset.json`，
-  例如 `{ "agentPreset": "standard", "acpProfileId": "codex" }`。
-  两个字段均可省略，清除最后一个字段时删除文件。
+  例如 `{ "defaultMode": "acp", "agentPreset": "standard", "acpProfileId": "codex" }`。
+  三个字段均可省略，清除最后一个字段时删除文件。
 - Host 注册 `workspaceAgentPresets` 服务，将 `workspaceId` 经 durable Workspace registry 解析成目录并限定只读写该文件；
   同一服务串行更新指定字段，写入使用同目录临时文件加原子重命名。
   浏览器不传递文件系统路径。
 - Host 和 Client 复用 `src/lib/typert.ts` 的同一组 Typert 描述符。
-  `read(workspaceId)` 与 `write(workspaceId, field, id)` 都返回两个字段，未设置项为 `null`。
+  `read(workspaceId)` 与 `write(workspaceId, field, id)` 都返回三个字段，未设置项为 `null`。
 
 ## 菜单呈现与失效回退
 
