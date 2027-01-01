@@ -107,7 +107,7 @@ export function createWorkspaceAgentPresetService(
  */
 export function attachUnrecordedSessionPreset(
   ctx: Pick<Context, 'workspaceRegistry' | 'agents' | 'get' | 'on' | 'logger'>,
-): () => boolean {
+): () => void {
   return ctx.on('agent/created', async ({ agent }) => {
     if (agent.session.header.origin === 'subagent') return undefined
     const presets: AgentPresetRegistry | undefined = ctx.get('agentPresets')
