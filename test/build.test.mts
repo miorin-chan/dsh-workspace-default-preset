@@ -23,8 +23,13 @@ test('build recreates the runtime entries and an absent lib directory', t => {
   assert.equal(existsSync(join(checkout, 'lib')), false)
   assert.equal(existsSync(join(checkout, 'scripts/build.mjs')), false)
 
-  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
-  const result = spawnSync(npm, ['run', 'build'], { cwd: checkout, encoding: 'utf8', shell: process.platform === 'win32' })
+  const pnpm = process.platform === 'win32' ? 'cmd.exe' : 'pnpm'
+  const args = process.platform === 'win32' ? ['/d', '/c', 'pnpm', 'run', 'build'] : ['run', 'build']
+  const result = spawnSync(pnpm, args, {
+    cwd: checkout,
+    encoding: 'utf8',
+    env: { ...process.env, pnpm_config_verify_deps_before_run: 'false' },
+  })
   assert.ifError(result.error)
   assert.equal(result.status, 0, result.stdout + result.stderr)
   for (const file of ['scripts/build.mjs', 'index.js', 'client.js', 'lib/preset-file.js', 'lib/service.js', 'lib/typert.js']) {
